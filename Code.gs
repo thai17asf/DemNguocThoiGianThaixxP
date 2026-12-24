@@ -5,15 +5,18 @@
  */
 
 var SHEET_NAME = "Timers";
+var SETTINGS_SHEET = "Settings";
 var ADMIN_KEY = "doimatkhau";   // đổi mật khẩu ở đây, rồi dùng y hệt trong admin.html / config.js
 var MAX_ITEMS = 300;
 var MAX_NAME_LEN = 80;
+var MAX_TZ_LEN = 64;
 
 function doGet(e) {
   try {
     var action = (e && e.parameter && e.parameter.action) || "list";
     if (action !== "list") return json_({ ok: false, error: "Hành động không hợp lệ." });
-    return json_({ ok: true, items: readItems_(getSheet_()) });
+    var sh = getSheet_();
+    return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
   } catch (err) {
     return json_({ ok: false, error: String((err && err.message) || err) });
   }
@@ -30,8 +33,10 @@ function doPost(e) {
     }
 
     var action = String(body.action || "");
-    if (action === "list") return json_({ ok: true, items: readItems_(getSheet_()) });
-    if (action !== "add" && action !== "update" && action !== "delete") {
+    if (action === "list") {
+      return json_({ ok: true, items: readItems_(getSheet_()), settings: readSettings_() });
+    }
+    if (action !== "add" && action !== "update" && action !== "delete" && action !== "settings") {
       return json_({ ok: false, error: "Hành động không hợp lệ." });
     }
     if (ADMIN_KEY && String(body.key || "") !== ADMIN_KEY) {
@@ -45,6 +50,13 @@ function doPost(e) {
     try {
       var sh = getSheet_();
 
+      if (action === "settings") {
+        var tz = sanitizeTz_(body.timezone);
+        if (tz === null) return json_({ ok: false, error: "Múi giờ không hợp lệ." });
+        writeSetting_("timezone", tz);
+        return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
+      }
+
       if (action === "add") {
         var current = readItems_(sh);
         if (current.length >= MAX_ITEMS) {
@@ -53,7 +65,7 @@ function doPost(e) {
         var fresh = sanitizeItem_(body.item, true);
         if (!fresh || !fresh.id) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
         sh.appendRow([fresh.id, fresh.name, fresh.start, fresh.end, fresh.created]);
-        return json_({ ok: true, items: readItems_(sh) });
+        return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
 
       if (action === "update") {
@@ -64,7 +76,7 @@ function doPost(e) {
         if (!updated) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
         updated.id = editId;
         sh.getRange(row, 1, 1, 5).setValues([[updated.id, updated.name, updated.start, updated.end, updated.created]]);
-        return json_({ ok: true, items: readItems_(sh) });
+        return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
 
       if (action === "delete") {
@@ -72,7 +84,7 @@ function doPost(e) {
         var delRow = findRow_(sh, delId);
         if (delRow < 0) return json_({ ok: false, error: "Không tìm thấy mốc cần xoá." });
         sh.deleteRow(delRow);
-        return json_({ ok: true, items: readItems_(sh) });
+        return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
     } finally {
       lock.releaseLock();
@@ -155,6 +167,59 @@ function toMs_(v) {
     return isFinite(parsed) ? parsed : NaN;
   }
   return NaN;
+}
+
+function getSettingsSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SETTINGS_SHEET);
+  if (!sh) sh = ss.insertSheet(SETTINGS_SHEET);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, 2).setValues([["key", "value"]]);
+    sh.getRange(1, 1, 1, 2).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readSettings_() {
+  var out = { timezone: "" };
+  var sh = getSettingsSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return out;
+  var values = sh.getRange(2, 1, last - 1, 2).getValues();
+  for (var i = 0; i < values.length; i++) {
+    var key = String(values[i][0] == null ? "" : values[i][0]).trim();
+    if (key === "timezone" && out.timezone === "") {
+      var tz = sanitizeTz_(values[i][1]);
+      if (tz) out.timezone = tz;
+    }
+  }
+  return out;
+}
+
+function writeSetting_(key, value) {
+  var sh = getSettingsSheet_();
+  var last = sh.getLastRow();
+  var values = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues() : [];
+  for (var i = 0; i < values.length; i++) {
+    if (String(values[i][0] == null ? "" : values[i][0]).trim() === key) {
+      sh.getRange(i + 2, 2).setValue(value);
+      return;
+    }
+  }
+  sh.appendRow([key, value]);
+}
+
+function sanitizeTz_(v) {
+  var tz = String(v == null ? "" : v).trim().slice(0, MAX_TZ_LEN);
+  if (!tz) return "";
+  if (!/^[A-Za-z0-9_+\-\/]+$/.test(tz)) return null;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(new Date());
+  } catch (err) {
+    return null;
+  }
+  return tz;
 }
 
 function json_(obj) {

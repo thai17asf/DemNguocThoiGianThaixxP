@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Quản trị đếm ngược</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
 <style>
-  *, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
 
   :root {
     --bg: #0b0f16;
@@ -42,9 +42,39 @@
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 
   h1 { margin: 0; font-size: clamp(21px, 3vw, 29px); letter-spacing: -0.02em; }
-  h2 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
 
   .sub { margin: 7px 0 0; color: var(--muted); font-size: 13.5px; }
+
+  .head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+
+  .lang {
+    display: inline-flex; gap: 3px; padding: 3px;
+    background: #0d1421; border: 1px solid var(--line); border-radius: 10px;
+  }
+
+  .lang button {
+    background: transparent; border: 0; color: var(--muted);
+    padding: 6px 13px; border-radius: 8px;
+    font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .lang button:hover { color: var(--txt); }
+  .lang button.active { background: #1d2c4a; color: var(--accent); }
+
+  .clock { text-align: right; font-variant-numeric: tabular-nums; }
+  .clock b { display: block; font-size: clamp(22px, 4vw, 28px); letter-spacing: 0.06em; }
+  .clock span { color: var(--muted); font-size: 12.5px; }
+
+  .clock .tz {
+    display: inline-block; margin-top: 7px; padding: 3px 10px;
+    border-radius: 999px; background: #0d1421; border: 1px solid var(--line);
+    color: var(--muted); font: inherit; font-size: 11px; letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .clock .tz:hover { background: #16223a; border-color: #33456b; color: var(--txt); }
+  .clock .tz::after { content: " ▾"; font-size: 9px; opacity: 0.7; }
 
   .panel {
     background: linear-gradient(180deg, #141d2e, #101725);
@@ -53,7 +83,7 @@
     box-shadow: 0 20px 50px -32px #000;
   }
 
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
 
   .field { display: grid; gap: 6px; min-width: 0; }
 
@@ -64,28 +94,35 @@
 
   input, select, button { font: inherit; color: inherit; }
 
-  input[type="text"], input[type="url"], input[type="date"], input[type="time"] {
+  input[type="text"], input[type="number"], input[type="datetime-local"], select {
     width: 100%; background: var(--card-2); border: 1px solid var(--line);
     border-radius: 10px; padding: 11px 12px; min-height: 44px; color: var(--txt);
     outline: none; transition: border-color 0.15s, box-shadow 0.15s;
   }
 
-  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.16); }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.16); }
 
-  input[type="date"]::-webkit-calendar-picker-indicator,
-  input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.8); cursor: pointer; }
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(0.8); cursor: pointer; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .chip {
+    background: #16223a; border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; font-size: 13px; color: var(--txt); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .chip:hover { background: #1d2c4a; border-color: #33456b; }
 
   .btn {
     border: 0; border-radius: 11px; padding: 13px 20px; min-height: 46px;
     font-weight: 650; cursor: pointer; color: #06111c;
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    transition: filter 0.15s, transform 0.06s, opacity 0.15s;
-    display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+    transition: filter 0.15s, transform 0.06s;
   }
 
   .btn:hover { filter: brightness(1.08); }
   .btn:active { transform: translateY(1px); }
-  .btn:disabled { opacity: 0.55; cursor: default; filter: none; }
 
   .btn.ghost {
     background: #16223a; border: 1px solid var(--line); color: var(--txt);
@@ -96,11 +133,6 @@
 
   .btn.small { padding: 8px 14px; min-height: 36px; font-size: 13px; }
 
-  .row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-
-  .hint { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
-  .muted { color: var(--muted); font-size: 12.5px; }
-
   .err { margin: 0; min-height: 18px; font-size: 13px; color: var(--danger); }
   .err.ok { color: var(--accent); }
 
@@ -110,57 +142,15 @@
     border-radius: 11px; padding: 9px 14px; font-size: 13px;
   }
 
-  details.setup summary {
-    cursor: pointer; font-weight: 650; font-size: 15px; list-style: none;
-    display: flex; align-items: center; gap: 8px; user-select: none;
-  }
-
-  details.setup summary::-webkit-details-marker { display: none; }
-
-  details.setup summary::before {
-    content: "▸"; color: var(--accent); display: inline-block;
-    transition: transform 0.15s;
-  }
-
-  details.setup[open] summary::before { transform: rotate(90deg); }
-
-  .steps {
-    margin: 0; padding-left: 20px; display: grid; gap: 10px;
-    font-size: 13.5px; line-height: 1.65; color: var(--txt);
-  }
-
-  .steps code, .hint code {
-    background: #0d1421; border: 1px solid var(--line); border-radius: 6px;
-    padding: 1px 6px; font-size: 12px; color: var(--accent);
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  }
-
-  .steps b { color: #fff; }
-
-  .setup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-  .list-head {
-    display: flex; justify-content: space-between; align-items: center;
-    gap: 12px; flex-wrap: wrap;
-  }
-
-  .count {
-    display: inline-block; background: #16223a; border: 1px solid var(--line);
-    border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--muted);
-    margin-left: 6px; vertical-align: middle; font-variant-numeric: tabular-nums;
-  }
-
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 
   .card {
     background: linear-gradient(180deg, var(--card), #0f1725);
     border: 1px solid var(--line); border-radius: 16px; padding: 16px;
-    display: flex; flex-direction: column; gap: 4px;
+    display: flex; flex-direction: column;
     box-shadow: 0 18px 44px -34px #000;
     transition: border-color 0.2s, box-shadow 0.2s;
   }
-
-  .card.done { border-color: #45233a; }
 
   .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 
@@ -176,792 +166,1539 @@
   }
 
   .icon:hover { background: #2a1620; }
-
   .icon.edit { background: #101a2c; border-color: #24374f; color: #8ea0bf; }
   .icon.edit:hover { background: #17243a; color: var(--accent); }
 
   .meta { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  .status { margin: 0; font-size: 12.5px; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .card.done .status { color: var(--danger); }
+  .digits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 13px 0 11px; }
+
+  .digits > div {
+    background: var(--card-2); border: 1px solid var(--line);
+    border-radius: 11px; padding: 9px 3px; text-align: center;
+  }
+
+  .digits b {
+    display: block; font-size: clamp(19px, 4.4vw, 29px);
+    font-variant-numeric: tabular-nums; letter-spacing: 0.01em; color: #fff; line-height: 1.15;
+  }
+
+  .digits span {
+    display: block; margin-top: 2px; font-size: 10px;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  }
+
+  .bar { height: 6px; border-radius: 999px; background: #0a111c; border: 1px solid #1a2438; overflow: hidden; }
+
+  .bar i {
+    display: block; height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.35s linear;
+  }
+
+  .foot {
+    display: flex; justify-content: space-between; gap: 10px; margin-top: 9px;
+    font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+
+  .card.done { border-color: #45233a; }
+  .card.done .digits b { color: var(--danger); }
+  .card.done .bar i { background: var(--danger); width: 100% !important; }
+  .card.done .note { color: var(--danger); }
+
+  .card.soon { border-color: #2c6b63; box-shadow: 0 0 0 1px rgba(79,209,197,0.14), 0 18px 44px -34px #000; }
 
   .empty {
     margin: 4px 0 0; padding: 26px 18px; text-align: center; color: var(--muted);
     border: 1px dashed #26344f; border-radius: 14px; font-size: 14px;
   }
+
+  .tz-note { margin: -6px 0 0; text-align: center; color: var(--muted); font-size: 12px; opacity: 0.85; }
+
+  body.tz-open { overflow: hidden; }
+
+  .tz-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; }
+  .tz-backdrop { position: absolute; inset: 0; background: rgba(3, 7, 14, 0.72); backdrop-filter: blur(3px); }
+  .tz-dialog {
+    position: relative; width: min(580px, 100%); max-height: min(80vh, 760px);
+    display: flex; flex-direction: column; gap: 10px;
+    background: linear-gradient(180deg, #141d2e, #101725);
+    border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+    box-shadow: 0 24px 80px -20px #000;
+  }
+  .tz-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tz-head h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .tz-dialog .sub { margin: 0; }
+  #tz-search {
+    width: 100%; background: var(--card-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 11px 12px; min-height: 44px; color: var(--txt);
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  #tz-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.16); }
+  .tz-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; min-height: 120px; }
+  .tz-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    width: 100%; text-align: left; background: #0f1829; border: 1px solid transparent;
+    border-radius: 10px; padding: 9px 11px; cursor: pointer; color: var(--txt);
+    font: inherit; transition: background 0.12s, border-color 0.12s;
+  }
+  .tz-row:hover { background: #17243a; border-color: #2c4266; }
+  .tz-row.active { border-color: var(--accent); background: rgba(79, 209, 197, 0.08); }
+  .tz-row-name { font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; min-width: 0; }
+  .tz-row-sub { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .tz-row-meta { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); }
+  .tz-row-time { display: block; color: var(--txt); font-size: 15px; letter-spacing: 0.02em; }
+  .tz-empty { margin: 8px 0; text-align: center; color: var(--muted); font-size: 13px; }
+  @media (max-width: 560px) {
+    .tz-dialog { max-height: 86vh; padding: 14px; }
+    .tz-row { padding: 9px; }
+  }
+
+  footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
+
+  .file-btn { position: relative; overflow: hidden; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .muted { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+
+  @media (max-width: 560px) {
+    .head-right { align-items: flex-start; }
+    .clock { text-align: left; }
+    .digits > div { padding: 8px 2px; }
+    .muted { margin-left: 0; width: 100%; }
+  }
+
+  body.locked { overflow: hidden; }
+  .gate {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+    padding: 20px; overflow: auto;
+    background:
+      radial-gradient(1100px 560px at 18% -12%, #17233a 0%, transparent 62%),
+      radial-gradient(900px 500px at 108% 8%, #1b1740 0%, transparent 55%),
+      var(--bg);
+  }
+  .gate .panel { width: min(420px, 100%); }
+  .gate h1 { font-size: 24px; }
+  .gate input[type="password"] {
+    width: 100%; background: var(--card-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 11px 12px; min-height: 44px; color: var(--txt);
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .gate input[type="password"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.16); }
+  .list-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .list-head .right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .list-head .muted { margin-left: 0; }
+  .muted.bad { color: var(--danger); }
+  .btn[disabled] { opacity: 0.55; cursor: default; }
+
 </style>
 </head>
-<body>
-<div class="wrap">
+<body class="locked">
+<div class="wrap" id="admin-app" hidden>
 
   <header>
     <div>
-      <h1>Quản trị đếm ngược</h1>
-      <p class="sub">Thêm / sửa ngày giờ · lưu thẳng vào Google Sheets · trang chính tự đồng bộ</p>
+      <h1 data-i18n="admin.title">Quản trị đếm ngược</h1>
+      <p class="sub" data-i18n="admin.sub">Thêm / sửa mốc ngày giờ</p>
     </div>
     <div class="head-right">
-      <a class="btn ghost small" href="index.html">← Trang chính</a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="vi">VI</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <div class="clock">
+        <b id="clock-time">--:--:--</b>
+        <span id="clock-date">—</span>
+        <button type="button" class="tz" id="clock-tz">—</button>
+      </div>
     </div>
   </header>
 
-  <details class="panel setup" id="setup">
-    <summary>Hướng dẫn cài đặt Google Sheets (làm 1 lần)</summary>
-    <ol class="steps">
-      <li>Mở <b>sheets.new</b> để tạo Google Sheets mới. Không cần tạo cột — script tự tạo sheet <code>Timers</code> và dòng tiêu đề.</li>
-      <li>Trong Sheet: <b>Tiện ích mở rộng → Apps Script</b>. Xoá code mẫu, dán toàn bộ nội dung <code>Code.gs</code> (bấm nút bên dưới hoặc mở file <code>Code.gs</code> trong thư mục).</li>
-      <li>Muốn đổi mật khẩu quản trị: sửa dòng <code>var ADMIN_KEY = "doimatkhau";</code> trong Code.gs, rồi nhập đúng mật khẩu đó ở ô <b>Mật khẩu quản trị</b> bên dưới.</li>
-      <li>Bấm <b>Triển khai → Triển khai mới</b>, chọn loại <b>Ứng dụng web (Web app)</b>. <b>Thực thi dưới</b>: Tôi (Me). <b>Ai có quyền truy cập</b>: Bất kỳ ai (Anyone). Bấm <b>Triển khai</b>, cấp quyền, rồi sao chép URL kết thúc bằng <code>/exec</code>.</li>
-      <li>Dán URL đó vào ô <b>Link Apps Script</b> bên dưới → bấm <b>Lưu cấu hình</b> → bấm <b>Tải config.js</b> → thay file <code>config.js</code> trong thư mục này, rồi đẩy cả thư mục lên GitHub (GitHub Pages). Xong.</li>
-    </ol>
-    <div class="setup-actions">
-      <button class="btn ghost small" type="button" id="btn-copy-gs">Sao chép Code.gs</button>
-      <button class="btn ghost small" type="button" id="btn-download-gs">Tải Code.gs</button>
-    </div>
-    <p class="err" id="setup-msg" role="status" aria-live="polite"></p>
-  </details>
-
-  <section class="panel" id="config-panel">
-    <h2>Kết nối Google Sheets</h2>
-    <div class="fields">
-      <div class="field">
-        <label for="api-url">Link Apps Script (/exec)</label>
-        <input id="api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" spellcheck="false" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="admin-key">Mật khẩu quản trị</label>
-        <input id="admin-key" type="text" placeholder="doimatkhau" spellcheck="false" autocomplete="off">
-      </div>
-    </div>
-    <div class="row-actions">
-      <button class="btn" type="button" id="btn-save-cfg">Lưu cấu hình</button>
-      <button class="btn ghost" type="button" id="btn-download-cfg">Tải config.js</button>
-    </div>
-    <p class="hint" id="cfg-hint"></p>
-    <p class="err" id="cfg-msg" role="status" aria-live="polite"></p>
-  </section>
-
-  <form class="panel" id="timer-form" autocomplete="off">
-    <h2>Thêm / sửa mốc</h2>
+  <form id="form" class="panel" autocomplete="off">
     <div class="edit-banner" id="edit-banner" hidden>
-      <span>Đang sửa mốc</span>
-      <button class="btn ghost small" type="button" id="btn-cancel-edit">Bỏ sửa</button>
+      <span data-i18n="edit.editing">Đang sửa mốc</span>
+      <button class="btn ghost small" type="button" id="btn-cancel-edit" data-i18n="edit.cancel">Bỏ sửa</button>
     </div>
+
     <div class="fields">
       <div class="field">
-        <label for="t-name">Tên mốc</label>
-        <input id="t-name" type="text" maxlength="80" placeholder="Ví dụ: 72h từ 4:44 17/11">
+        <label for="name" data-i18n="form.name">Tên mốc</label>
+        <input id="name" type="text" maxlength="80" data-i18n-ph="form.namePh" placeholder="Ví dụ: 72h từ 4:44 17/11">
       </div>
+
       <div class="field">
-        <label for="t-date">Ngày kết thúc (ngày/tháng/năm)</label>
-        <input id="t-date" type="date" required>
+        <label for="mode" data-i18n="form.mode">Cách tính</label>
+        <select id="mode">
+          <option value="duration" selected data-i18n="form.modeDuration">Số giờ từ mốc bắt đầu</option>
+          <option value="end" data-i18n="form.modeEnd">Thời điểm kết thúc cụ thể</option>
+        </select>
       </div>
-      <div class="field">
-        <label for="t-time">Giờ kết thúc</label>
-        <input id="t-time" type="time" value="00:00">
+
+      <div class="field" id="field-start">
+        <label for="start" id="lbl-start">Mốc bắt đầu</label>
+        <input id="start" type="datetime-local">
+      </div>
+
+      <div class="field" id="field-hours">
+        <label for="hours" data-i18n="form.hours">Số giờ</label>
+        <input id="hours" type="number" value="72" min="0.01" step="0.01" inputmode="decimal">
+      </div>
+
+      <div class="field" id="field-end" hidden>
+        <label for="end" id="lbl-end">Kết thúc lúc</label>
+        <input id="end" type="datetime-local">
       </div>
     </div>
-    <button class="btn" type="submit" id="btn-submit">Thêm mốc vào Google Sheets</button>
-    <p class="err" id="form-msg" role="status" aria-live="polite"></p>
+
+    <div class="chips" id="chips">
+      <button class="chip" type="button" data-hours="24" data-i18n="chip.24">+24 giờ từ bây giờ</button>
+      <button class="chip" type="button" data-hours="48" data-i18n="chip.48">+48 giờ</button>
+      <button class="chip" type="button" data-hours="72" data-i18n="chip.72">+72 giờ</button>
+      <button class="chip" type="button" data-hours="168" data-i18n="chip.168">+7 ngày</button>
+    </div>
+
+    <button class="btn" type="submit" id="btn-submit" data-i18n="form.submit">Thêm bộ đếm</button>
+    <p class="err" id="err" role="status" aria-live="polite"></p>
+  </form>
+
+  <form id="site-form" class="panel" autocomplete="off">
+    <div class="fields">
+      <div class="field">
+        <label for="site-tz" data-i18n="site.label">Múi giờ hệ thống</label>
+        <select id="site-tz"></select>
+      </div>
+      <div class="field">
+        <button class="btn" type="submit" id="btn-site-save" data-i18n="site.save">Lưu múi giờ hệ thống</button>
+      </div>
+    </div>
+    <p class="sub" id="site-state"></p>
+    <p class="err" id="site-err" role="status" aria-live="polite"></p>
   </form>
 
   <div class="list-head">
-    <h2>Danh sách mốc <span class="count" id="count">0</span></h2>
-    <div class="row-actions">
-      <span class="muted" id="sync-state">Chưa kết nối</span>
-      <button class="btn ghost small" type="button" id="btn-refresh">Làm mới</button>
+    <span class="muted" id="sync-state"></span>
+    <div class="right">
+      <button class="btn ghost small" type="button" id="btn-refresh" data-i18n="admin.refresh">Làm mới</button>
     </div>
   </div>
 
   <section class="grid" id="list" aria-live="polite"></section>
-  <p class="empty" id="empty">Chưa có mốc nào. Chọn ngày kết thúc rồi bấm Thêm mốc.</p>
+  <p class="empty" id="empty" data-i18n="empty">Chưa có bộ đếm nào. Thêm cái đầu tiên đi.</p>
+  <p class="tz-note" data-i18n="hint.tz">Giờ và ngày tính theo thiết bị của bạn — mở bằng máy nào thì theo múi giờ máy đó.</p>
 
 </div>
 
+<div class="tz-modal" id="tz-modal" hidden>
+  <div class="tz-backdrop" data-tz-close></div>
+  <div class="tz-dialog" role="dialog" aria-modal="true" aria-labelledby="tz-title">
+    <div class="tz-head">
+      <h2 id="tz-title" data-i18n="tz.title">Múi giờ thế giới</h2>
+      <button class="btn ghost small" type="button" data-tz-close data-i18n="tz.close">Đóng</button>
+    </div>
+    <p class="sub" data-i18n="tz.hint">Chọn múi giờ để xem đồng hồ và giờ kết thúc theo vùng đó. Mặc định tự động theo máy của bạn.</p>
+    <input id="tz-search" type="search" autocomplete="off" data-i18n-ph="tz.searchPh" placeholder="Tìm thành phố hoặc múi giờ (vd: Tokyo, New York, +7)…">
+    <div class="tz-list" id="tz-list" role="listbox" aria-label="Múi giờ"></div>
+    <p class="tz-empty" id="tz-empty" hidden data-i18n="tz.noMatch">Không tìm thấy múi giờ phù hợp.</p>
+  </div>
+</div>
+
+<div class="gate" id="gate">
+  <form class="panel" id="gate-form" autocomplete="off">
+    <h1 data-i18n="gate.title">Quản trị đếm ngược</h1>
+    <p class="sub" data-i18n="gate.hint">Nhập mật khẩu để tiếp tục</p>
+    <div class="field">
+      <label for="gate-pass" data-i18n="gate.label">Mật khẩu</label>
+      <input id="gate-pass" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn" type="submit" id="gate-submit" data-i18n="gate.btn">Mở khóa</button>
+    <p class="err" id="gate-err" role="status" aria-live="polite"></p>
+  </form>
+</div>
+
 <script src="config.js"></script>
-
-<script type="text/plain" id="gs-source">
-/**
- * Đếm ngược thời gian — Google Apps Script backend
- * Dán toàn bộ file này vào Apps Script của Google Sheet rồi Triển khai dạng Ứng dụng web (Web app).
- * Hướng dẫn từng bước nằm trong admin.html → mục "Hướng dẫn cài đặt".
- */
-
-var SHEET_NAME = "Timers";
-var ADMIN_KEY = "doimatkhau";   // đổi mật khẩu ở đây, rồi dùng y hệt trong admin.html / config.js
-var MAX_ITEMS = 300;
-var MAX_NAME_LEN = 80;
-
-function doGet(e) {
-  try {
-    var action = (e && e.parameter && e.parameter.action) || "list";
-    if (action !== "list") return json_({ ok: false, error: "Hành động không hợp lệ." });
-    return json_({ ok: true, items: readItems_(getSheet_()) });
-  } catch (err) {
-    return json_({ ok: false, error: String((err && err.message) || err) });
-  }
-}
-
-function doPost(e) {
-  try {
-    var body = null;
-    if (e && e.postData && e.postData.contents) {
-      try { body = JSON.parse(e.postData.contents); } catch (parseErr) { body = null; }
-    }
-    if (!body || typeof body !== "object") {
-      return json_({ ok: false, error: "Dữ liệu gửi không hợp lệ." });
-    }
-
-    var action = String(body.action || "");
-    if (action === "list") return json_({ ok: true, items: readItems_(getSheet_()) });
-    if (action !== "add" && action !== "update" && action !== "delete") {
-      return json_({ ok: false, error: "Hành động không hợp lệ." });
-    }
-    if (ADMIN_KEY && String(body.key || "") !== ADMIN_KEY) {
-      return json_({ ok: false, error: "Sai mật khẩu quản trị." });
-    }
-
-    var lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) {
-      return json_({ ok: false, error: "Sheet đang bận, thử lại sau vài giây." });
-    }
-    try {
-      var sh = getSheet_();
-
-      if (action === "add") {
-        var current = readItems_(sh);
-        if (current.length >= MAX_ITEMS) {
-          return json_({ ok: false, error: "Đã đạt giới hạn " + MAX_ITEMS + " mốc." });
-        }
-        var fresh = sanitizeItem_(body.item, true);
-        if (!fresh || !fresh.id) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
-        sh.appendRow([fresh.id, fresh.name, fresh.start, fresh.end, fresh.created]);
-        return json_({ ok: true, items: readItems_(sh) });
-      }
-
-      if (action === "update") {
-        var editId = String(body.id || "").trim();
-        var row = findRow_(sh, editId);
-        if (row < 0) return json_({ ok: false, error: "Không tìm thấy mốc cần sửa." });
-        var updated = sanitizeItem_(body.item, false);
-        if (!updated) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
-        updated.id = editId;
-        sh.getRange(row, 1, 1, 5).setValues([[updated.id, updated.name, updated.start, updated.end, updated.created]]);
-        return json_({ ok: true, items: readItems_(sh) });
-      }
-
-      if (action === "delete") {
-        var delId = String(body.id || "").trim();
-        var delRow = findRow_(sh, delId);
-        if (delRow < 0) return json_({ ok: false, error: "Không tìm thấy mốc cần xoá." });
-        sh.deleteRow(delRow);
-        return json_({ ok: true, items: readItems_(sh) });
-      }
-    } finally {
-      lock.releaseLock();
-    }
-    return json_({ ok: false, error: "Hành động không hợp lệ." });
-  } catch (err) {
-    return json_({ ok: false, error: String((err && err.message) || err) });
-  }
-}
-
-function getSheet_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(SHEET_NAME);
-  if (!sh) sh = ss.insertSheet(SHEET_NAME);
-  if (sh.getLastRow() === 0) {
-    sh.getRange(1, 1, 1, 5).setValues([["id", "name", "start", "end", "created"]]);
-    sh.getRange(1, 1, 1, 5).setFontWeight("bold");
-    sh.setFrozenRows(1);
-  }
-  return sh;
-}
-
-function readItems_(sh) {
-  var last = sh.getLastRow();
-  if (last < 2) return [];
-  var values = sh.getRange(2, 1, last - 1, 5).getValues();
-  var out = [];
-  var seen = {};
-  for (var i = 0; i < values.length; i++) {
-    var r = values[i];
-    var id = String(r[0] == null ? "" : r[0]).trim();
-    var end = toMs_(r[3]);
-    if (!id || !isFinite(end)) continue;
-    if (seen[id]) { id = Utilities.getUuid(); }
-    seen[id] = true;
-    var start = toMs_(r[2]);
-    if (!isFinite(start) || start > end) start = end;
-    var created = toMs_(r[4]);
-    if (!isFinite(created)) created = end;
-    var name = String(r[1] == null ? "" : r[1]).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
-    out.push({ id: id, name: name, start: start, end: end, created: created });
-  }
-  out.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
-  return out;
-}
-
-function sanitizeItem_(raw, makeId) {
-  if (!raw || typeof raw !== "object") return null;
-  var end = toMs_(raw.end);
-  if (!isFinite(end)) return null;
-  var start = toMs_(raw.start);
-  if (!isFinite(start) || start > end) start = end;
-  var created = toMs_(raw.created);
-  if (!isFinite(created)) created = Date.now();
-  var name = String(raw.name == null ? "" : raw.name).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
-  var id = String(raw.id == null ? "" : raw.id).trim().slice(0, 64);
-  if (!id && makeId) id = Utilities.getUuid();
-  return { id: id, name: name, start: start, end: end, created: created };
-}
-
-function findRow_(sh, id) {
-  if (!id) return -1;
-  var last = sh.getLastRow();
-  if (last < 2) return -1;
-  var ids = sh.getRange(2, 1, last - 1, 1).getValues();
-  for (var i = 0; i < ids.length; i++) {
-    if (String(ids[i][0] == null ? "" : ids[i][0]).trim() === id) return i + 2;
-  }
-  return -1;
-}
-
-function toMs_(v) {
-  if (v instanceof Date) return v.getTime();
-  if (typeof v === "number") return isFinite(v) ? v : NaN;
-  if (typeof v === "string") {
-    var s = v.trim();
-    if (!s) return NaN;
-    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-    var parsed = Date.parse(s);
-    return isFinite(parsed) ? parsed : NaN;
-  }
-  return NaN;
-}
-
-function json_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}
-</script>
-
 <script>
 (function () {
   "use strict";
 
-  var CFG_KEY = "dem-nguoc:admin:cfg";
+  var CFG = window.APP_CONFIG || {};
+  var API_URL = (typeof CFG.API_URL === "string" && /^https?:\/\//i.test(CFG.API_URL.trim()))
+    ? CFG.API_URL.trim()
+    : "/api/timers";
+  var DIRECT = API_URL !== "/api/timers";
+  var ADMIN_KEY = typeof CFG.ADMIN_KEY === "string" ? CFG.ADMIN_KEY : "";
+  var PASS_KEY = "dem-nguoc:admin:pass";
+  var LANG_KEY = "dem-nguoc:lang";
+  var TZ_KEY = "dem-nguoc:tz";
+  var TICK_MS = 250;
   var POLL_MS = 30000;
+
+  var I18N = {
+    vi: {
+      "app.title": "Đếm ngược thời gian",
+      "admin.title": "Quản trị đếm ngược",
+      "admin.sub": "Thêm / sửa mốc ngày giờ",
+      "admin.refresh": "Làm mới",
+      "admin.sync": "Đang đồng bộ…",
+      "admin.synced": "Đã đồng bộ · {time}",
+      "gate.title": "Quản trị đếm ngược",
+      "gate.hint": "Nhập mật khẩu để tiếp tục",
+      "gate.label": "Mật khẩu",
+      "gate.btn": "Mở khóa",
+      "gate.checking": "Đang kiểm tra…",
+      "gate.wrong": "Sai mật khẩu.",
+      "gate.expired": "Phiên đã hết hạn, nhập lại mật khẩu.",
+      "gate.net": "Không kết nối được máy chủ.",
+      "form.name": "Tên mốc",
+      "form.namePh": "Ví dụ: 72h từ 4:44 17/11",
+      "form.mode": "Cách tính",
+      "form.modeDuration": "Số giờ từ mốc bắt đầu",
+      "form.modeEnd": "Thời điểm kết thúc cụ thể",
+      "form.start": "Mốc bắt đầu",
+      "form.hours": "Số giờ",
+      "form.end": "Kết thúc lúc",
+      "form.submit": "Thêm bộ đếm",
+      "edit.editing": "Đang sửa mốc",
+      "edit.cancel": "Bỏ sửa",
+      "edit.save": "Lưu thay đổi",
+      "edit.title": "Sửa mốc",
+      "del.title": "Xoá mốc",
+      "del.confirm": "Xoá mốc \"{name}\"?",
+      "chip.24": "+24 giờ từ bây giờ",
+      "chip.48": "+48 giờ",
+      "chip.72": "+72 giờ",
+      "chip.168": "+7 ngày",
+      "empty": "Chưa có bộ đếm nào. Thêm cái đầu tiên đi.",
+      "hint.tz": "Mặc định theo múi giờ máy bạn — bấm nhãn múi giờ góc phải để xem giờ toàn thế giới và đổi vùng. Ô nhập giờ theo múi giờ đang chọn.",
+      "tz.title": "Múi giờ thế giới",
+      "tz.hint": "Chọn múi giờ để xem đồng hồ, giờ kết thúc và nhập giờ theo vùng đó. Mặc định tự động theo máy của bạn.",
+      "tz.close": "Đóng",
+      "tz.searchPh": "Tìm thành phố hoặc múi giờ (vd: Tokyo, New York, +7)…",
+      "tz.auto": "Tự động theo máy",
+      "tz.autoSub": "Máy bạn: {zone}",
+      "tz.active": "Đang dùng",
+      "tz.noMatch": "Không tìm thấy múi giờ phù hợp.",
+      "tz.button": "Chọn múi giờ",
+      "err.hours": "Số giờ phải lớn hơn 0.",
+      "err.hoursBig": "Số giờ quá lớn (tối đa 50 năm).",
+      "err.start": "Mốc bắt đầu không hợp lệ.",
+      "err.end": "Chọn thời điểm kết thúc.",
+      "err.load": "Không tải được danh sách. Thử lại.",
+      "err.save": "Không lưu được. Thử lại.",
+      "ok.added": "Đã thêm. Mốc đã lưu.",
+      "ok.updated": "Đã cập nhật. Mốc đã lưu.",
+      "ok.chip": "Đã điền. Bấm Thêm bộ đếm.",
+      "ok.deleted": "Đã xoá.",
+      "meta.ends": "Kết thúc:",
+      "unit.days": "ngày",
+      "unit.hours": "giờ",
+      "unit.mins": "phút",
+      "unit.secs": "giây",
+      "note.left": "còn {v}",
+      "note.done": "đã xong {v} trước",
+      "default.name": "Bộ đếm",
+      "default.chipName": "+{h}h từ {time}",
+      "site.label": "Múi giờ hệ thống",
+      "site.hint": "Giờ bạn nhập ở dưới tính theo múi giờ đang chọn. Múi giờ hệ thống là giờ chuẩn mà người xem thấy kèm theo — máy mỗi người vẫn hiện theo múi giờ máy đó.",
+      "site.save": "Lưu múi giờ hệ thống",
+      "site.saved": "Đã lưu múi giờ hệ thống: {zone}",
+      "site.unset": "Chưa đặt — người xem chỉ thấy theo giờ máy họ",
+      "site.current": "Hệ thống đang đặt: {zone}",
+      "site.saving": "Đang lưu…",
+      "site.err": "Không lưu được múi giờ hệ thống."
+    },
+    en: {
+      "app.title": "Countdown Timer",
+      "admin.title": "Countdown Admin",
+      "admin.sub": "Add / edit date and time milestones",
+      "admin.refresh": "Refresh",
+      "admin.sync": "Syncing…",
+      "admin.synced": "Synced · {time}",
+      "gate.title": "Countdown Admin",
+      "gate.hint": "Enter the password to continue",
+      "gate.label": "Password",
+      "gate.btn": "Unlock",
+      "gate.checking": "Checking…",
+      "gate.wrong": "Wrong password.",
+      "gate.expired": "Session expired, enter the password again.",
+      "gate.net": "Can't reach the server.",
+      "form.name": "Timer name",
+      "form.namePh": "e.g. 72h from 4:44 Nov 17",
+      "form.mode": "Mode",
+      "form.modeDuration": "Hours from a start time",
+      "form.modeEnd": "Specific end time",
+      "form.start": "Start time",
+      "form.hours": "Hours",
+      "form.end": "Ends at",
+      "form.submit": "Add timer",
+      "edit.editing": "Editing timer",
+      "edit.cancel": "Cancel edit",
+      "edit.save": "Save changes",
+      "edit.title": "Edit timer",
+      "del.title": "Delete timer",
+      "del.confirm": "Delete timer \"{name}\"?",
+      "chip.24": "+24 hours from now",
+      "chip.48": "+48 hours",
+      "chip.72": "+72 hours",
+      "chip.168": "+7 days",
+      "empty": "No timers yet. Add the first one.",
+      "hint.tz": "Defaults to your device time zone — click the time zone badge to view world clocks and switch zones. Inputs follow the selected zone.",
+      "tz.title": "World time zones",
+      "tz.hint": "Pick a time zone to view the clock, end times and enter times in that region. Defaults to your device automatically.",
+      "tz.close": "Close",
+      "tz.searchPh": "Search city or time zone (e.g. Tokyo, New York, +7)…",
+      "tz.auto": "Automatic (this device)",
+      "tz.autoSub": "Your device: {zone}",
+      "tz.active": "Active",
+      "tz.noMatch": "No matching time zone.",
+      "tz.button": "Choose time zone",
+      "err.hours": "Hours must be greater than 0.",
+      "err.hoursBig": "Too many hours (50 year max).",
+      "err.start": "Invalid start time.",
+      "err.end": "Pick an end time.",
+      "err.load": "Could not load the list. Try again.",
+      "err.save": "Could not save. Try again.",
+      "ok.added": "Added. Timer saved.",
+      "ok.updated": "Updated. Timer saved.",
+      "ok.chip": "Filled in. Hit Add timer.",
+      "ok.deleted": "Deleted.",
+      "meta.ends": "Ends:",
+      "unit.days": "days",
+      "unit.hours": "hours",
+      "unit.mins": "mins",
+      "unit.secs": "secs",
+      "note.left": "{v} left",
+      "note.done": "finished {v} ago",
+      "default.name": "Timer",
+      "default.chipName": "+{h}h from {time}",
+      "site.label": "System time zone",
+      "site.hint": "Times you enter below follow the selected zone. The system time zone is the reference shown with every timer — each viewer still sees times in their own device zone.",
+      "site.save": "Save system time zone",
+      "site.saved": "System time zone saved: {zone}",
+      "site.unset": "Not set — viewers only see their own device time",
+      "site.current": "Currently set: {zone}",
+      "site.saving": "Saving…",
+      "site.err": "Could not save the system time zone."
+    }
+  };
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
 
-  var baseCfg = (window.APP_CONFIG && typeof window.APP_CONFIG === "object") ? window.APP_CONFIG : {};
+  var appEl = $("#admin-app");
+  var gateEl = $("#gate");
+  var gateForm = $("#gate-form");
+  var gatePassEl = $("#gate-pass");
+  var gateSubmitEl = $("#gate-submit");
+  var gateErrEl = $("#gate-err");
 
-  var setupEl = $("#setup");
-  var setupMsgEl = $("#setup-msg");
-  var apiInput = $("#api-url");
-  var keyInput = $("#admin-key");
-  var cfgHintEl = $("#cfg-hint");
-  var cfgMsgEl = $("#cfg-msg");
-  var saveCfgBtn = $("#btn-save-cfg");
-  var downloadCfgBtn = $("#btn-download-cfg");
-  var formEl = $("#timer-form");
-  var nameEl = $("#t-name");
-  var dateEl = $("#t-date");
-  var timeEl = $("#t-time");
-  var submitBtn = $("#btn-submit");
-  var editBanner = $("#edit-banner");
-  var cancelEditBtn = $("#btn-cancel-edit");
-  var formMsgEl = $("#form-msg");
   var listEl = $("#list");
   var emptyEl = $("#empty");
-  var countEl = $("#count");
+  var errEl = $("#err");
+  var hoursEl = $("#hours");
+  var startEl = $("#start");
+  var endEl = $("#end");
+  var modeEl = $("#mode");
+  var nameEl = $("#name");
+  var formEl = $("#form");
+  var submitBtn = $("#btn-submit");
+  var editBanner = $("#edit-banner");
   var syncStateEl = $("#sync-state");
   var refreshBtn = $("#btn-refresh");
+  var clockTimeEl = $("#clock-time");
+  var clockDateEl = $("#clock-date");
+  var clockTzEl = $("#clock-tz");
+  var tzModalEl = $("#tz-modal");
+  var tzListEl = $("#tz-list");
+  var tzSearchEl = $("#tz-search");
+  var tzEmptyEl = $("#tz-empty");
+  var lblStartEl = $("#lbl-start");
+  var lblEndEl = $("#lbl-end");
+  var siteFormEl = $("#site-form");
+  var siteTzEl = $("#site-tz");
+  var siteSaveBtn = $("#btn-site-save");
+  var siteStateEl = $("#site-state");
+  var siteErrEl = $("#site-err");
 
-  var cfg = loadCfg();
-  var items = [];
+  var refs = new Map();
+  var lang = "vi";
+  var selectedTz = "";
+  var siteTz = "";
+  var siteSaving = false;
+  var tzRowRefs = [];
+  var tzLastRefresh = 0;
   var editingId = null;
+  var timers = [];
+  var adminPass = "";
+  var unlocked = false;
   var busy = false;
+  var saving = false;
+  var started = false;
+  var lastSig = "";
 
-  /* ------------------------------ helpers ----------------------------- */
+  /* ------------------------------ i18n ------------------------------ */
+
+  function t(key, vars) {
+    var pack = I18N[lang] || I18N.vi;
+    var s = pack[key];
+    if (s == null) s = I18N.vi[key];
+    if (s == null) s = key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        s = s.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return s;
+  }
+
+  function locale() { return lang === "vi" ? "vi-VN" : "en-US"; }
+
+  /* --------------------------- time helpers -------------------------- */
 
   function pad(n) { return String(n).padStart(2, "0"); }
 
-  function clock(ts) {
-    var d = new Date(ts);
-    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  function uid() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    } catch (e) { /* insecure context */ }
+    return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  /* --------------------------- time zones ---------------------------- */
+
+  var TZ_FALLBACK = ["UTC", "Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York", "America/Toronto", "America/Mexico_City", "America/Bogota", "America/Lima", "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "Atlantic/Reykjavik", "Europe/London", "Europe/Lisbon", "Europe/Paris", "Europe/Berlin", "Europe/Madrid", "Europe/Rome", "Europe/Amsterdam", "Europe/Stockholm", "Europe/Warsaw", "Europe/Athens", "Europe/Helsinki", "Europe/Kyiv", "Europe/Istanbul", "Europe/Moscow", "Africa/Casablanca", "Africa/Lagos", "Africa/Cairo", "Africa/Johannesburg", "Africa/Nairobi", "Asia/Jerusalem", "Asia/Riyadh", "Asia/Dubai", "Asia/Tehran", "Asia/Karachi", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Dhaka", "Asia/Yangon", "Asia/Bangkok", "Asia/Ho_Chi_Minh", "Asia/Jakarta", "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Manila", "Asia/Hong_Kong", "Asia/Shanghai", "Asia/Taipei", "Asia/Seoul", "Asia/Tokyo", "Australia/Perth", "Australia/Adelaide", "Australia/Sydney", "Pacific/Auckland", "Pacific/Fiji"];
+
+  var TZ_ALIASES = {
+    "Asia/Ho_Chi_Minh": "saigon sai gon hcm hanoi ha noi vietnam viet nam ho chi minh",
+    "Asia/Saigon": "saigon sai gon hcm hanoi ha noi vietnam viet nam ho chi minh",
+    "Asia/Kolkata": "india delhi mumbai kolkata calcutta",
+    "Asia/Calcutta": "india delhi mumbai kolkata calcutta",
+    "Asia/Yangon": "myanmar burma",
+    "Asia/Kathmandu": "nepal",
+    "America/New_York": "new york est edt usa east",
+    "America/Los_Angeles": "los angeles pst pdt california usa west",
+    "America/Chicago": "chicago cst cdt usa central",
+    "America/Denver": "denver mst usa mountain",
+    "Europe/London": "london uk gmt bst britain england",
+    "Europe/Paris": "paris france cet cest",
+    "Europe/Berlin": "berlin germany",
+    "Europe/Moscow": "moscow russia",
+    "Asia/Tokyo": "tokyo japan jst",
+    "Asia/Seoul": "seoul korea kst",
+    "Asia/Shanghai": "shanghai beijing china cst",
+    "Asia/Hong_Kong": "hong kong hk",
+    "Asia/Singapore": "singapore sgt",
+    "Asia/Bangkok": "bangkok thailand",
+    "Asia/Taipei": "taipei taiwan",
+    "Asia/Dubai": "dubai uae emirates",
+    "Asia/Jakarta": "jakarta indonesia",
+    "Asia/Manila": "manila philippines",
+    "Asia/Kuala_Lumpur": "kuala lumpur malaysia",
+    "Australia/Sydney": "sydney australia aedt aest",
+    "Pacific/Auckland": "auckland new zealand",
+    "Pacific/Honolulu": "honolulu hawaii",
+    "UTC": "utc gmt zulu"
+  };
+
+  var tzFmtCache = {};
+  var tzListCache = null;
+  var autoTz = detectAutoTz();
+
+  function detectAutoTz() {
+    try {
+      var z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (z) return z;
+    } catch (e) { /* fall through */ }
+    return "UTC";
+  }
+
+  function isValidTz(z) {
+    if (!z) return false;
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: z }).format(new Date());
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function loadSavedTz() {
+    try {
+      var z = window.localStorage.getItem(TZ_KEY) || "";
+      return isValidTz(z) ? z : "";
+    } catch (e) { return ""; }
+  }
+
+  function populateSiteTzSelect() {
+    if (!siteTzEl) return;
+    siteTzEl.textContent = "";
+    var none = document.createElement("option");
+    none.value = "";
+    none.textContent = t("site.unset");
+    siteTzEl.appendChild(none);
+    var zones = zoneList();
+    for (var i = 0; i < zones.length; i++) {
+      var opt = document.createElement("option");
+      opt.value = zones[i];
+      opt.textContent = zones[i].replace(/_/g, " ");
+      siteTzEl.appendChild(opt);
+    }
+    siteTzEl.value = siteTz && isValidTz(siteTz) ? siteTz : "";
+  }
+
+  function updateSiteUi() {
+    if (siteStateEl) {
+      siteStateEl.textContent = siteTz
+        ? t("site.current", { zone: siteTz.replace(/_/g, " ") + " · " + tzOffsetLabel(Date.now(), siteTz) })
+        : t("site.unset");
+    }
+    if (siteTzEl && document.activeElement !== siteTzEl) {
+      siteTzEl.value = siteTz && isValidTz(siteTz) ? siteTz : "";
+    }
+  }
+
+  function applyServerSettings(settings) {
+    var tz = settings && settings.timezone ? settings.timezone : "";
+    if (tz && !isValidTz(tz)) tz = "";
+    if (tz === siteTz) return;
+    siteTz = tz;
+    populateSiteTzSelect();
+    updateSiteUi();
+  }
+
+  function effectiveTz() { return selectedTz || autoTz || "UTC"; }
+
+  function tzParts(ts, tz) {
+    tz = tz || effectiveTz();
+    var key = "p|" + tz;
+    var fmt = tzFmtCache[key];
+    if (!fmt) {
+      fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+      tzFmtCache[key] = fmt;
+    }
+    var parts = fmt.formatToParts(new Date(ts));
+    var out = { year: 0, month: 0, day: 0, hour: 0, minute: 0, second: 0 };
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (p.type === "year") out.year = +p.value;
+      else if (p.type === "month") out.month = +p.value;
+      else if (p.type === "day") out.day = +p.value;
+      else if (p.type === "hour") out.hour = +p.value;
+      else if (p.type === "minute") out.minute = +p.value;
+      else if (p.type === "second") out.second = +p.value;
+    }
+    if (out.hour === 24) out.hour = 0;
+    return out;
+  }
+
+  function zoneOffsetMinutes(ts, tz) {
+    var p = tzParts(ts, tz);
+    var asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    return Math.round((asUtc - Math.floor(ts / 1000) * 1000) / 60000);
+  }
+
+  function tzOffsetLabel(ts, tz) {
+    var mins = zoneOffsetMinutes(ts, tz || effectiveTz());
+    var sign = mins < 0 ? "-" : "+";
+    var abs = Math.abs(mins);
+    return "GMT" + sign + Math.floor(abs / 60) + (abs % 60 ? ":" + pad(abs % 60) : "");
+  }
+
+  function toInputValue(ts) {
+    var p = tzParts(ts);
+    return p.year + "-" + pad(p.month) + "-" + pad(p.day) + "T" + pad(p.hour) + ":" + pad(p.minute);
+  }
+
+  function wallToEpoch(value, tz) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(value || ""));
+    if (!m) return NaN;
+    tz = tz || effectiveTz();
+    var y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5], s = +(m[6] || 0);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return NaN;
+    var guess = Date.UTC(y, mo - 1, d, h, mi, s);
+    var off = zoneOffsetMinutes(guess, tz);
+    var ts = guess - off * 60000;
+    var off2 = zoneOffsetMinutes(ts, tz);
+    if (off2 !== off) ts = guess - off2 * 60000;
+    var p = tzParts(ts, tz);
+    if (p.year !== y || p.month !== mo || p.day !== d || p.hour !== h || p.minute !== mi) return NaN;
+    return ts;
   }
 
   function fmtFull(ts) {
-    var d = new Date(ts);
-    return pad(d.getHours()) + ":" + pad(d.getMinutes()) +
-      " · " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+    var p = tzParts(ts);
+    return pad(p.hour) + ":" + pad(p.minute) +
+      " · " + pad(p.day) + "/" + pad(p.month) + "/" + p.year;
   }
 
-  function human(ms) {
-    var s = Math.max(0, Math.floor(ms / 1000));
-    var d = Math.floor(s / 86400);
-    var h = Math.floor((s % 86400) / 3600);
-    var m = Math.floor((s % 3600) / 60);
-    if (d > 0) return d + " ngày " + h + " giờ";
-    if (h > 0) return h + " giờ " + m + " phút";
-    if (m > 0) return m + " phút";
-    return s + " giây";
+  function fmtClock(ts) {
+    var p = tzParts(ts);
+    return pad(p.hour) + ":" + pad(p.minute) + ":" + pad(p.second);
   }
 
-  function errText(err) {
-    if (!err) return "Lỗi không rõ";
-    if (err.name === "AbortError") return "quá thời gian chờ (15 giây)";
-    return String(err.message || err);
+  function fmtShortClock(ts, tz) {
+    var p = tzParts(ts, tz);
+    return pad(p.hour) + ":" + pad(p.minute);
   }
 
-  function isHttpUrl(s) {
-    return /^https?:\/\/\S+$/i.test(String(s || "").trim());
+  function fmtWeekday(ts) {
+    try {
+      return new Intl.DateTimeFormat(locale(), {
+        weekday: "long", day: "2-digit", month: "2-digit", year: "numeric",
+        timeZone: effectiveTz()
+      }).format(new Date(ts));
+    } catch (e) {
+      return fmtFull(ts);
+    }
   }
 
-  function apiUrlShapeOk(s) {
-    var v = String(s || "").trim();
-    if (!v) return true;
-    return isHttpUrl(v) && /\/exec(\?|$)/i.test(v);
+  function tzZoneName() {
+    return effectiveTz().replace(/_/g, " ");
   }
 
-  function apiUrlValid() {
-    return isHttpUrl(cfg.apiUrl);
+  function tzBadge(ts) {
+    return tzZoneName() + " · " + tzOffsetLabel(ts);
   }
 
-  function loadCfg() {
-    var saved = null;
-    try { saved = JSON.parse(window.localStorage.getItem(CFG_KEY) || "null"); } catch (e) { saved = null; }
-    saved = (saved && typeof saved === "object") ? saved : {};
-    var api = typeof saved.apiUrl === "string"
-      ? saved.apiUrl.trim()
-      : (typeof baseCfg.API_URL === "string" ? baseCfg.API_URL.trim() : "");
-    var key = typeof saved.adminKey === "string"
-      ? saved.adminKey
-      : (typeof baseCfg.ADMIN_KEY === "string" ? baseCfg.ADMIN_KEY : "");
+  function foldText(s) {
+    s = String(s == null ? "" : s).toLowerCase();
+    try { s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) { /* ignore */ }
+    return s.replace(/đ/g, "d");
+  }
+
+  function zoneList() {
+    if (tzListCache) return tzListCache;
+    var list = [];
+    try {
+      if (typeof Intl.supportedValuesOf === "function") {
+        list = Intl.supportedValuesOf("timeZone") || [];
+      }
+    } catch (e) { list = []; }
+    if (!list.length) list = TZ_FALLBACK.slice();
+    list = list.slice();
+    if (list.indexOf("UTC") === -1) list.unshift("UTC");
+    if (autoTz && list.indexOf(autoTz) === -1) list.push(autoTz);
+    list.sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; });
+    tzListCache = list;
+    return list;
+  }
+
+  function tzRowHaystack(zone, offset) {
+    var aliases = TZ_ALIASES[zone] || "";
+    return foldText(zone + " " + zone.replace(/[\/_]/g, " ") + " " + aliases + " " + offset);
+  }
+
+  function buildTzRow(zone, title, sub, timeText, offsetText, active, hay) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tz-row" + (active ? " active" : "");
+    btn.setAttribute("role", "option");
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+    btn.dataset.tz = zone;
+    btn.dataset.hay = hay;
+
+    var left = document.createElement("span");
+    left.className = "tz-row-name";
+    left.textContent = title;
+    if (sub) {
+      var sb = document.createElement("span");
+      sb.className = "tz-row-sub";
+      sb.textContent = sub;
+      left.appendChild(sb);
+    }
+
+    var meta = document.createElement("span");
+    meta.className = "tz-row-meta";
+    var time = document.createElement("b");
+    time.className = "tz-row-time";
+    time.textContent = timeText;
+    var off = document.createElement("span");
+    off.className = "tz-row-off";
+    off.textContent = offsetText + (active ? " · " + t("tz.active") : "");
+    meta.appendChild(time);
+    meta.appendChild(off);
+
+    btn.appendChild(left);
+    btn.appendChild(meta);
+    return btn;
+  }
+
+  function renderTzList() {
+    if (!tzListEl) return;
+    var q = foldText(tzSearchEl ? tzSearchEl.value : "").trim();
+    var now = Date.now();
+    tzLastRefresh = now;
+    tzRowRefs = [];
+    tzListEl.textContent = "";
+
+    var frag = document.createDocumentFragment();
+    var shown = 0;
+    var autoTitle = t("tz.auto");
+    var autoSub = t("tz.autoSub", { zone: autoTz.replace(/_/g, " ") });
+    var autoOff = tzOffsetLabel(now, autoTz);
+    var autoHay = foldText("auto tu dong may device " + autoTz + " " + autoTz.replace(/[\/_]/g, " ") + " " + autoOff);
+
+    function push(row) {
+      if (q && row.dataset.hay.indexOf(q) === -1) return;
+      frag.appendChild(row);
+      tzRowRefs.push(row);
+      shown++;
+    }
+
+    if (!q || autoHay.indexOf(q) !== -1) {
+      push(buildTzRow("", autoTitle, autoSub, fmtShortClock(now, autoTz), autoOff, !selectedTz, autoHay));
+    }
+
+    var zones = zoneList();
+    for (var i = 0; i < zones.length; i++) {
+      var z = zones[i];
+      var off = tzOffsetLabel(now, z);
+      var hay = tzRowHaystack(z, off);
+      if (q && hay.indexOf(q) === -1) continue;
+      push(buildTzRow(z, z.replace(/_/g, " "), "", fmtShortClock(now, z), off, selectedTz === z, hay));
+    }
+
+    tzListEl.appendChild(frag);
+    if (tzEmptyEl) tzEmptyEl.hidden = shown > 0;
+    tzListEl.scrollTop = 0;
+  }
+
+  function refreshTzRowTimes() {
+    if (!tzRowRefs.length) return;
+    var now = Date.now();
+    tzLastRefresh = now;
+    for (var i = 0; i < tzRowRefs.length; i++) {
+      var row = tzRowRefs[i];
+      var z = row.dataset.tz || autoTz;
+      var timeEl = row.querySelector(".tz-row-time");
+      var offEl = row.querySelector(".tz-row-off");
+      if (timeEl) timeEl.textContent = fmtShortClock(now, z);
+      if (offEl && !row.classList.contains("active")) offEl.textContent = tzOffsetLabel(now, z);
+    }
+  }
+
+  function updateTzUi() {
+    if (!clockTzEl) return;
+    var label = t("tz.button");
+    clockTzEl.title = label;
+    clockTzEl.setAttribute("aria-label", label + ": " + tzZoneName());
+  }
+
+  function openTzModal() {
+    if (!tzModalEl) return;
+    tzModalEl.hidden = false;
+    document.body.classList.add("tz-open");
+    if (tzSearchEl) tzSearchEl.value = "";
+    renderTzList();
+    window.setTimeout(function () { try { if (tzSearchEl) tzSearchEl.focus(); } catch (e) {} }, 0);
+  }
+
+  function closeTzModal() {
+    if (!tzModalEl) return;
+    tzModalEl.hidden = true;
+    document.body.classList.remove("tz-open");
+    try { clockTzEl.focus(); } catch (e) {}
+  }
+
+  function captureInputInstants() {
+    var tz = effectiveTz();
     return {
-      apiUrl: api,
-      adminKey: key,
-      fromBrowser: typeof saved.apiUrl === "string"
+      start: startEl.value ? wallToEpoch(startEl.value, tz) : NaN,
+      end: endEl.value ? wallToEpoch(endEl.value, tz) : NaN
     };
   }
 
-  function flashSetup(msg, ok) {
-    setupMsgEl.textContent = msg || "";
-    setupMsgEl.classList.toggle("ok", !!ok);
+  function restoreInputInstants(inst) {
+    if (inst && Number.isFinite(inst.start)) startEl.value = toInputValue(inst.start);
+    if (inst && Number.isFinite(inst.end)) endEl.value = toInputValue(inst.end);
   }
 
-  function flashCfg(msg, ok) {
-    cfgMsgEl.textContent = msg || "";
-    cfgMsgEl.classList.toggle("ok", !!ok);
+  function applyTimezone(zone, fromStorage) {
+    if (zone && !isValidTz(zone)) zone = "";
+    var inst = captureInputInstants();
+    selectedTz = zone;
+    if (!fromStorage) {
+      try {
+        if (zone) window.localStorage.setItem(TZ_KEY, zone);
+        else window.localStorage.removeItem(TZ_KEY);
+      } catch (e) { /* ignore */ }
+    }
+    restoreInputInstants(inst);
+    updateTzUi();
+    if (unlocked) render();
+    if (tzModalEl && !tzModalEl.hidden) renderTzList();
   }
 
-  function flashForm(msg, ok) {
-    formMsgEl.textContent = msg || "";
-    formMsgEl.classList.toggle("ok", !!ok);
+  function human(ms) {
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    if (lang === "vi") {
+      if (d > 0) return d + " " + t("unit.days") + " " + h + " " + t("unit.hours");
+      if (h > 0) return h + " " + t("unit.hours") + " " + m + " " + t("unit.mins");
+      if (m > 0) return m + " " + t("unit.mins");
+      return s + " " + t("unit.secs");
+    }
+    if (d > 0) return d + "d " + h + "h";
+    if (h > 0) return h + "h " + m + "m";
+    if (m > 0) return m + "m";
+    return s + "s";
   }
 
-  function setSyncState(text, bad) {
-    syncStateEl.textContent = text;
-    syncStateEl.style.color = bad ? "var(--danger)" : (text && text.indexOf("Đã đồng bộ") === 0 ? "var(--accent)" : "");
+  function normalize(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var end = Number(raw.end);
+    if (!Number.isFinite(end)) return null;
+    var start = Number(raw.start);
+    if (!Number.isFinite(start) || start > end) start = end;
+    var name = String(raw.name == null ? "" : raw.name).trim().slice(0, 80);
+    var created = Number(raw.created);
+    return {
+      id: raw.id == null || raw.id === "" ? uid() : String(raw.id),
+      name: name || t("default.name"),
+      start: start,
+      end: end,
+      created: Number.isFinite(created) ? created : Date.now()
+    };
   }
 
-  /* ------------------------------ network ----------------------------- */
+  function normalizeList(arr) {
+    var out = [];
+    if (!Array.isArray(arr)) return out;
+    var seen = new Set();
+    for (var i = 0; i < arr.length; i++) {
+      var item = normalize(arr[i]);
+      if (!item) continue;
+      if (seen.has(item.id)) item.id = uid();
+      seen.add(item.id);
+      out.push(item);
+    }
+    out.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
+    return out;
+  }
 
-  function requestJson(url, opts) {
+  /* ------------------------------ api ------------------------------- */
+
+  function requestJson(url, options, timeoutMs) {
     var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
-    opts = opts || {};
-    opts.cache = "no-store";
-    if (ctrl) opts.signal = ctrl.signal;
-    return fetch(url, opts).then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
-    }).then(function (data) {
-      window.clearTimeout(timer);
-      return data;
-    }, function (err) {
-      window.clearTimeout(timer);
-      throw err;
+    var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 35000);
+    return fetch(url, Object.assign({}, options || {}, { signal: ctrl ? ctrl.signal : undefined }))
+      .then(function (res) {
+        window.clearTimeout(timer);
+        return res.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+          if (!res.ok) {
+            var err = new Error((data && data.error) || ("HTTP " + res.status));
+            err.code = data && data.code;
+            err.status = res.status;
+            throw err;
+          }
+          return data;
+        });
+      }, function (err) {
+        window.clearTimeout(timer);
+        var e = new Error("network");
+        e.code = "network";
+        throw e;
+      });
+  }
+
+  function normalizeSettings(raw) {
+    var tz = raw && typeof raw === "object" ? String(raw.timezone || "").trim() : "";
+    return { timezone: tz && isValidTz(tz) ? tz : "" };
+  }
+
+  function apiList() {
+    return requestJson(API_URL + (DIRECT ? "?action=list&t=" : "?t=") + Date.now(), { method: "GET", cache: "no-store" }, 35000)
+      .then(function (data) {
+        if (!data || data.ok !== true || !Array.isArray(data.items)) {
+          var e = new Error(t("err.load"));
+          e.code = "bad_payload";
+          throw e;
+        }
+        return { items: normalizeList(data.items), settings: normalizeSettings(data.settings) };
+      });
+  }
+
+  function apiPost(payload, timeoutMs) {
+    var body = DIRECT
+      ? Object.assign({ key: ADMIN_KEY }, payload)
+      : Object.assign({}, payload, { password: adminPass });
+    return requestJson(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": DIRECT ? "text/plain;charset=utf-8" : "application/json" },
+      body: JSON.stringify(body)
+    }, timeoutMs || 35000).then(function (data) {
+      if (!data || data.ok !== true) {
+        var e = new Error((data && data.error) || t("err.save"));
+        e.code = data && data.code;
+        throw e;
+      }
+      return { items: normalizeList(data.items || []), settings: normalizeSettings(data.settings) };
     });
   }
 
-  function fetchList(silent) {
-    if (!apiUrlValid()) {
-      setSyncState("Chưa cấu hình link Google Sheets", true);
-      return Promise.resolve(false);
+  function errorText(err, fallbackKey) {
+    if (err && err.code === "bad_password") return t("gate.wrong");
+    if (err && err.code === "network") return t("gate.net");
+    if (err && err.message && err.message !== "network") return err.message;
+    return t(fallbackKey);
+  }
+
+  /* ----------------------------- gate ------------------------------- */
+
+  function setGateBusy(on) {
+    gateSubmitEl.disabled = !!on;
+    gateSubmitEl.textContent = on ? t("gate.checking") : t("gate.btn");
+  }
+
+  function setGateMsg(msg) {
+    gateErrEl.textContent = msg || "";
+  }
+
+  function lockAgain(msg) {
+    unlocked = false;
+    adminPass = "";
+    try { window.sessionStorage.removeItem(PASS_KEY); } catch (e) { /* ignore */ }
+    appEl.hidden = true;
+    gateEl.hidden = false;
+    document.body.classList.add("locked");
+    document.title = t("admin.title");
+    gatePassEl.value = "";
+    setGateMsg(msg || "");
+    window.setTimeout(function () { try { gatePassEl.focus(); } catch (e) {} }, 0);
+  }
+
+  function finishUnlock(pass) {
+    adminPass = pass;
+    unlocked = true;
+    try { window.sessionStorage.setItem(PASS_KEY, pass); } catch (e) { /* ignore */ }
+    gateEl.hidden = true;
+    appEl.hidden = false;
+    document.body.classList.remove("locked");
+    setGateMsg("");
+    gatePassEl.value = "";
+    setGateBusy(false);
+    if (!started) {
+      started = true;
+      window.setInterval(tick, TICK_MS);
+      window.setInterval(function () {
+        if (!document.hidden && unlocked) fetchList(true);
+      }, POLL_MS);
     }
-    if (!silent) setSyncState("Đang tải…", false);
-    var url = cfg.apiUrl + (cfg.apiUrl.indexOf("?") === -1 ? "?" : "&") + "action=list&t=" + Date.now();
-    return requestJson(url, { method: "GET" }).then(function (data) {
-      if (!data || data.ok !== true || !Array.isArray(data.items)) {
-        throw new Error((data && data.error) ? data.error : "Phản hồi từ Google Sheets không hợp lệ");
+    render();
+    fetchList(false);
+    return true;
+  }
+
+  function unlock(pass, initial) {
+    if (!pass) return Promise.resolve(false);
+    if (DIRECT) {
+      if (!ADMIN_KEY || pass !== ADMIN_KEY) {
+        adminPass = "";
+        try { window.sessionStorage.removeItem(PASS_KEY); } catch (e) { /* ignore */ }
+        gateEl.hidden = false;
+        appEl.hidden = true;
+        document.body.classList.add("locked");
+        if (!initial) setGateMsg(t("gate.wrong"));
+        setGateBusy(false);
+        return Promise.resolve(false);
       }
-      items = data.items;
-      render();
-      setSyncState("Đã đồng bộ · " + clock(Date.now()), false);
+      return Promise.resolve(finishUnlock(pass));
+    }
+    setGateBusy(true);
+    if (!initial) setGateMsg("");
+    return requestJson(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "auth", password: pass })
+    }, 35000).then(function (data) {
+      if (!data || data.ok !== true) {
+        var e = new Error(t("gate.wrong"));
+        e.code = "bad_password";
+        throw e;
+      }
+      finishUnlock(pass);
       return true;
-    }, function (err) {
-      setSyncState("Lỗi kết nối: " + errText(err), true);
+    }).catch(function (err) {
+      setGateBusy(false);
+      adminPass = "";
+      try { window.sessionStorage.removeItem(PASS_KEY); } catch (e) { /* ignore */ }
+      gateEl.hidden = false;
+      appEl.hidden = true;
+      document.body.classList.add("locked");
+      if (!initial || (err && err.code === "bad_password")) {
+        setGateMsg(errorText(err, "gate.net"));
+      } else {
+        setGateMsg(errorText(err, "gate.net"));
+      }
       return false;
     });
   }
 
-  function apiWrite(payload) {
-    if (!apiUrlValid()) return Promise.reject(new Error("Chưa cấu hình link Google Sheets (…/exec)."));
-    return requestJson(cfg.apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-      redirect: "follow"
-    }).then(function (data) {
-      if (!data || typeof data !== "object") throw new Error("Phản hồi từ Google Sheets không hợp lệ");
-      if (data.ok !== true) throw new Error(data.error || "Google Sheets từ chối yêu cầu");
-      if (Array.isArray(data.items)) {
-        items = data.items;
+  /* ----------------------------- status ----------------------------- */
+
+  var syncTimer = 0;
+  function setSync(text, bad) {
+    syncStateEl.textContent = text || "";
+    syncStateEl.classList.toggle("bad", !!bad);
+    window.clearTimeout(syncTimer);
+    if (!text || bad) return;
+    syncTimer = window.setTimeout(function () {
+      if (unlocked) syncStateEl.textContent = t("admin.synced", { time: fmtClock(Date.now()) });
+    }, 2500);
+  }
+
+  function flash(msg, good) {
+    errEl.textContent = msg || "";
+    errEl.classList.toggle("ok", !!good);
+  }
+
+  /* --------------------------- list sync ---------------------------- */
+
+  function fetchList(silent) {
+    if (!unlocked || busy) return;
+    busy = true;
+    if (!silent) setSync(t("admin.sync"));
+    apiList().then(function (res) {
+      busy = false;
+      applyServerSettings(res.settings);
+      var list = res.items;
+      var sig = JSON.stringify(list);
+      if (sig !== lastSig) {
+        lastSig = sig;
+        timers = list;
         render();
       }
-      return data;
-    });
-  }
-
-  /* ----------------------------- rendering ---------------------------- */
-
-  function render() {
-    items = (Array.isArray(items) ? items.slice() : []).filter(function (it) {
-      return it && isFinite(Number(it.end));
-    }).sort(function (a, b) {
-      return Number(a.end) - Number(b.end) || Number(a.created || 0) - Number(b.created || 0);
-    });
-
-    countEl.textContent = String(items.length);
-    emptyEl.hidden = items.length > 0;
-    if (items.length === 0) {
-      emptyEl.textContent = apiUrlValid()
-        ? "Chưa có mốc nào trên Google Sheets. Chọn ngày kết thúc rồi bấm Thêm mốc."
-        : "Chưa kết nối Google Sheets. Dán link /exec ở mục Kết nối phía trên rồi bấm Lưu cấu hình.";
-    }
-
-    listEl.textContent = "";
-    var frag = document.createDocumentFragment();
-    for (var i = 0; i < items.length; i++) frag.appendChild(buildCard(items[i]));
-    listEl.appendChild(frag);
-
-    if (editingId) {
-      var still = false;
-      for (var j = 0; j < items.length; j++) {
-        if (String(items[j].id) === editingId) { still = true; break; }
+      setSync(t("admin.synced", { time: fmtClock(Date.now()) }));
+    }, function (err) {
+      busy = false;
+      if (err && (err.status === 401 || err.code === "bad_password")) {
+        lockAgain(t("gate.expired"));
+      } else {
+        setSync(errorText(err, "err.load"), true);
       }
-      if (!still) resetForm();
-    }
+    });
   }
+
+  /* ----------------------------- rendering --------------------------- */
 
   function buildCard(item) {
     var el = document.createElement("article");
     el.className = "card";
-    var endTs = Number(item.end);
-    var done = endTs <= Date.now();
-    if (done) el.classList.add("done");
-
+    el.dataset.id = item.id;
     el.innerHTML =
       '<div class="card-head">' +
         '<h3></h3>' +
         '<div class="card-actions">' +
-          '<button class="icon edit" type="button" title="Sửa mốc" aria-label="Sửa mốc">✎</button>' +
-          '<button class="icon del" type="button" title="Xoá mốc" aria-label="Xoá mốc">✕</button>' +
+          '<button class="icon edit" type="button">✎</button>' +
+          '<button class="icon del" type="button">✕</button>' +
         '</div>' +
       '</div>' +
       '<p class="meta"></p>' +
-      '<p class="status"></p>';
+      '<div class="digits">' +
+        '<div><b class="d">00</b><span class="u-d"></span></div>' +
+        '<div><b class="h">00</b><span class="u-h"></span></div>' +
+        '<div><b class="m">00</b><span class="u-m"></span></div>' +
+        '<div><b class="s">00</b><span class="u-s"></span></div>' +
+      '</div>' +
+      '<div class="bar"><i></i></div>' +
+      '<div class="foot"><span class="pct">0%</span><span class="note"></span></div>';
 
-    $("h3", el).textContent = item.name || "Bộ đếm";
-    $(".meta", el).textContent = "Kết thúc: " + fmtFull(endTs);
-    $(".status", el).textContent = done
-      ? "Đã qua (" + fmtFull(endTs) + ") — trang chính hiện ở trạng thái hoàn tất."
-      : "Còn " + human(endTs - Date.now()) + ".";
+    $("h3", el).textContent = item.name;
+    $(".meta", el).textContent = t("meta.ends") + " " + fmtFull(item.end) +
+      " (" + tzOffsetLabel(item.end) + ")";
+    $(".u-d", el).textContent = t("unit.days");
+    $(".u-h", el).textContent = t("unit.hours");
+    $(".u-m", el).textContent = t("unit.mins");
+    $(".u-s", el).textContent = t("unit.secs");
 
-    $(".icon.edit", el).addEventListener("click", function () { startEdit(item.id); });
-    $(".icon.del", el).addEventListener("click", function () { removeItem(item.id); });
+    var editBtn = $(".icon.edit", el);
+    editBtn.title = t("edit.title");
+    editBtn.setAttribute("aria-label", t("edit.title"));
+    editBtn.addEventListener("click", function () { startEdit(item.id); });
 
+    var delBtn = $(".icon.del", el);
+    delBtn.title = t("del.title");
+    delBtn.setAttribute("aria-label", t("del.title"));
+    delBtn.addEventListener("click", function () { removeItem(item.id); });
+
+    refs.set(item.id, {
+      el: el,
+      d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
+      bar: $(".bar i", el), pct: $(".pct", el), note: $(".note", el)
+    });
     return el;
+  }
+
+  function render() {
+    if (!unlocked) return;
+    timers.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
+
+    listEl.textContent = "";
+    refs.clear();
+
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < timers.length; i++) frag.appendChild(buildCard(timers[i]));
+    listEl.appendChild(frag);
+
+    emptyEl.hidden = timers.length > 0;
+    if (timers.length === 0) emptyEl.textContent = t("empty");
+    tick();
+  }
+
+  function tick() {
+    if (!unlocked) return;
+    var now = Date.now();
+    clockTimeEl.textContent = fmtClock(now);
+    clockDateEl.textContent = fmtWeekday(now);
+
+    clockTzEl.textContent = tzBadge(now);
+    lblStartEl.textContent = t("form.start") + " · " + tzOffsetLabel(now);
+    lblEndEl.textContent = t("form.end") + " · " + tzOffsetLabel(now);
+    if (tzModalEl && !tzModalEl.hidden && now - tzLastRefresh >= 15000) refreshTzRowTimes();
+
+    var nextName = "";
+    var nextLeft = Infinity;
+
+    for (var i = 0; i < timers.length; i++) {
+      var item = timers[i];
+      var r = refs.get(item.id);
+      if (!r) continue;
+
+      var left = item.end - now;
+      var done = left <= 0;
+      var ms = Math.abs(left);
+
+      var sec = Math.floor(ms / 1000);
+      r.d.textContent = pad(Math.floor(sec / 86400));
+      r.h.textContent = pad(Math.floor((sec % 86400) / 3600));
+      r.m.textContent = pad(Math.floor((sec % 3600) / 60));
+      r.s.textContent = pad(sec % 60);
+
+      var span = Math.max(1, item.end - item.start);
+      var pct = Math.max(0, Math.min(100, ((now - item.start) / span) * 100));
+
+      if (done) {
+        r.el.classList.add("done");
+        r.el.classList.remove("soon");
+        r.bar.style.width = "100%";
+        r.pct.textContent = "100%";
+        r.note.textContent = t("note.done", { v: human(ms) });
+      } else {
+        r.el.classList.remove("done");
+        r.bar.style.width = pct.toFixed(2) + "%";
+        r.pct.textContent = Math.floor(pct) + "%";
+        r.note.textContent = t("note.left", { v: human(left) });
+        r.el.classList.toggle("soon", left <= 10 * 60 * 1000);
+        if (left < nextLeft) { nextLeft = left; nextName = item.name; }
+      }
+    }
+
+    document.title = nextName
+      ? pad(Math.floor(nextLeft / 3600000)) + ":" +
+        pad(Math.floor((nextLeft % 3600000) / 60000)) + ":" +
+        pad(Math.floor((nextLeft % 60000) / 1000)) + " · " + nextName
+      : t("admin.title");
   }
 
   /* ------------------------------ actions ----------------------------- */
 
   function startEdit(id) {
     var item = null;
-    for (var i = 0; i < items.length; i++) {
-      if (String(items[i].id) === String(id)) { item = items[i]; break; }
-    }
+    for (var i = 0; i < timers.length; i++) if (timers[i].id === id) item = timers[i];
     if (!item) return;
 
-    editingId = String(item.id);
-    var d = new Date(Number(item.end));
-    nameEl.value = item.name || "";
-    dateEl.value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-    timeEl.value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+    editingId = id;
+    nameEl.value = item.name;
+    modeEl.value = "end";
+    syncMode();
+    endEl.value = toInputValue(item.end);
+    startEl.value = toInputValue(item.start);
 
     editBanner.hidden = false;
-    submitBtn.textContent = "Lưu thay đổi";
-    flashForm("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    submitBtn.textContent = t("edit.save");
     nameEl.focus();
-  }
-
-  function resetForm() {
-    editingId = null;
-    editBanner.hidden = true;
-    submitBtn.textContent = "Thêm mốc vào Google Sheets";
-    submitBtn.disabled = false;
-    nameEl.value = "";
-    dateEl.value = "";
-    timeEl.value = "00:00";
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function cancelEdit() {
-    resetForm();
-    flashForm("");
+    editingId = null;
+    editBanner.hidden = true;
+    submitBtn.textContent = t("form.submit");
+    nameEl.value = "";
+    modeEl.value = "duration";
+    syncMode();
+    startEl.value = toInputValue(Date.now());
+    hoursEl.value = 72;
+    flash("");
   }
 
   function removeItem(id) {
     var item = null;
-    for (var i = 0; i < items.length; i++) {
-      if (String(items[i].id) === String(id)) { item = items[i]; break; }
-    }
+    for (var i = 0; i < timers.length; i++) if (timers[i].id === id) item = timers[i];
     if (!item) return;
-    if (!window.confirm('Xoá mốc "' + (item.name || "Bộ đếm") + '" trên Google Sheets?')) return;
-    if (busy) return;
+    if (!window.confirm(t("del.confirm", { name: item.name }))) return;
 
-    busy = true;
-    flashForm("");
-    apiWrite({ action: "delete", key: cfg.adminKey, id: String(item.id) }).then(function () {
-      busy = false;
-      if (editingId === String(item.id)) resetForm();
-      flashForm("Đã xoá mốc trên Google Sheets.", true);
-      setSyncState("Đã đồng bộ · " + clock(Date.now()), false);
+    apiPost({ action: "delete", id: String(id) }).then(function (res) {
+      applyServerSettings(res.settings);
+      timers = res.items;
+      if (editingId === id) cancelEdit();
+      render();
+      flash(t("ok.deleted"), true);
     }, function (err) {
-      busy = false;
-      flashForm("Xoá thất bại: " + errText(err), false);
+      if (err && err.code === "bad_password") {
+        lockAgain(t("gate.expired"));
+        return;
+      }
+      flash(errorText(err, "err.save"));
     });
   }
 
-  cancelEditBtn.addEventListener("click", cancelEdit);
+  function syncMode() {
+    var isDuration = modeEl.value === "duration";
+    $("#field-start").hidden = !isDuration;
+    $("#field-hours").hidden = !isDuration;
+    $("#field-end").hidden = isDuration;
+  }
+
+  modeEl.addEventListener("change", syncMode);
+  $("#btn-cancel-edit").addEventListener("click", cancelEdit);
+
+  $("#chips").addEventListener("click", function (ev) {
+    var btn = ev.target.closest("[data-hours]");
+    if (!btn) return;
+    modeEl.value = "duration";
+    syncMode();
+    var now = Date.now();
+    if (!nameEl.value.trim()) {
+      nameEl.value = t("default.chipName", { h: btn.dataset.hours, time: fmtFull(now) });
+    }
+    startEl.value = toInputValue(now);
+    hoursEl.value = btn.dataset.hours;
+    flash(t("ok.chip"), true);
+  });
 
   formEl.addEventListener("submit", function (ev) {
     ev.preventDefault();
-    if (busy) return;
-    flashForm("");
+    if (saving) return;
+    flash("");
 
-    if (!apiUrlValid()) {
-      flashForm("Chưa có link Apps Script. Dán link /exec ở mục “Kết nối Google Sheets” phía trên rồi bấm Lưu cấu hình.", false);
-      return;
+    var name = nameEl.value.trim() || t("default.name");
+    var start, end;
+
+    if (modeEl.value === "duration") {
+      var hours = parseFloat(hoursEl.value);
+      if (!Number.isFinite(hours) || hours <= 0) { flash(t("err.hours")); return; }
+      if (hours > 24 * 365 * 50) { flash(t("err.hoursBig")); return; }
+      var s = startEl.value ? wallToEpoch(startEl.value, effectiveTz()) : Date.now();
+      if (!Number.isFinite(s)) { flash(t("err.start")); return; }
+      start = s;
+      end = s + hours * 3600000;
+    } else {
+      var e = endEl.value ? wallToEpoch(endEl.value, effectiveTz()) : NaN;
+      if (!Number.isFinite(e)) { flash(t("err.end")); return; }
+      end = e;
+      start = Date.now();
     }
 
-    var name = nameEl.value.trim().slice(0, 80);
-    var dateStr = dateEl.value;
-    var timeStr = timeEl.value || "00:00";
-    if (!dateStr) { flashForm("Chọn ngày kết thúc (ngày/tháng/năm).", false); return; }
-
-    var dp = dateStr.split("-");
-    var tp = timeStr.split(":");
-    if (dp.length !== 3 || tp.length < 2) { flashForm("Ngày hoặc giờ không hợp lệ.", false); return; }
-
-    var y = parseInt(dp[0], 10);
-    var mo = parseInt(dp[1], 10);
-    var da = parseInt(dp[2], 10);
-    var hh = parseInt(tp[0], 10);
-    var mi = parseInt(tp[1], 10);
-    if (!isFinite(y) || !isFinite(mo) || !isFinite(da) || !isFinite(hh) || !isFinite(mi)) {
-      flashForm("Ngày hoặc giờ không hợp lệ.", false); return;
-    }
-
-    var endDate = new Date(y, mo - 1, da, hh, mi, 0, 0);
-    if (!isFinite(endDate.getTime()) ||
-        endDate.getFullYear() !== y || endDate.getMonth() !== mo - 1 || endDate.getDate() !== da ||
-        hh < 0 || hh > 23 || mi < 0 || mi > 59) {
-      flashForm("Ngày giờ không tồn tại. Kiểm tra lại ngày/tháng/năm.", false); return;
-    }
-
-    var end = endDate.getTime();
-    var payload;
-
-    if (editingId) {
-      var editingItem = null;
-      for (var i = 0; i < items.length; i++) {
-        if (String(items[i].id) === editingId) { editingItem = items[i]; break; }
+    var isEdit = !!editingId;
+    var editId = editingId;
+    var existing = null;
+    if (isEdit) {
+      for (var i = 0; i < timers.length; i++) {
+        if (timers[i].id === editId) { existing = timers[i]; break; }
       }
-      if (!editingItem) {
-        resetForm();
-        flashForm("Mốc đang sửa không còn trên Google Sheets. Thử làm mới rồi chọn lại.", false);
+    }
+
+    var item = {
+      id: isEdit ? editId : uid(),
+      name: name.slice(0, 80),
+      start: Math.min(start, end),
+      end: end,
+      created: existing && Number.isFinite(existing.created) ? existing.created : Date.now()
+    };
+    var payload = isEdit
+      ? { action: "update", id: editId, item: item }
+      : { action: "add", item: item };
+
+    saving = true;
+    submitBtn.disabled = true;
+    apiPost(payload).then(function (res) {
+      saving = false;
+      submitBtn.disabled = false;
+      applyServerSettings(res.settings);
+      timers = res.items;
+      if (isEdit) {
+        editingId = null;
+        editBanner.hidden = true;
+        submitBtn.textContent = t("form.submit");
+      }
+      nameEl.value = "";
+      startEl.value = toInputValue(Date.now());
+      render();
+      flash(t(isEdit ? "ok.updated" : "ok.added"), true);
+      setSync(t("admin.synced", { time: fmtClock(Date.now()) }));
+    }, function (err) {
+      saving = false;
+      submitBtn.disabled = false;
+      if (err && err.code === "bad_password") {
+        lockAgain(t("gate.expired"));
         return;
       }
-      payload = {
-        action: "update",
-        key: cfg.adminKey,
-        id: editingId,
-        item: {
-          name: name || "Bộ đếm",
-          start: Number(editingItem.start),
-          end: end,
-          created: Number(editingItem.created) || Date.now()
-        }
-      };
-    } else {
-      var now = Date.now();
-      payload = {
-        action: "add",
-        key: cfg.adminKey,
-        item: {
-          name: name || "Bộ đếm",
-          start: now,
-          end: end,
-          created: now
-        }
-      };
-    }
-
-    busy = true;
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Đang lưu lên Google Sheets…";
-
-    apiWrite(payload).then(function () {
-      var wasEdit = !!editingId;
-      busy = false;
-      resetForm();
-      flashForm(wasEdit ? "Đã cập nhật mốc trên Google Sheets." : "Đã thêm mốc vào Google Sheets.", true);
-      setSyncState("Đã đồng bộ · " + clock(Date.now()), false);
-    }, function (err) {
-      busy = false;
-      submitBtn.disabled = false;
-      submitBtn.textContent = editingId ? "Lưu thay đổi" : "Thêm mốc vào Google Sheets";
-      flashForm("Lưu thất bại: " + errText(err), false);
+      flash(errorText(err, "err.save"));
     });
   });
 
-  /* ----------------------------- config UI ---------------------------- */
+  refreshBtn.addEventListener("click", function () { fetchList(false); });
 
-  function fillCfgUi() {
-    apiInput.value = cfg.apiUrl || "";
-    keyInput.value = cfg.adminKey == null ? "" : cfg.adminKey;
-    cfgHintEl.textContent = cfg.fromBrowser
-      ? "Đang dùng cấu hình lưu trên trình duyệt này. Bấm “Tải config.js” và thay file config.js trong thư mục để trang chính dùng cùng link."
-      : "Đang dùng config.js trong thư mục (nếu ô trên trống, hãy làm theo hướng dẫn cài đặt ở trên).";
-    setupEl.open = !apiUrlValid();
+  if (siteFormEl) {
+    siteFormEl.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (siteSaving) return;
+      var tz = siteTzEl.value || "";
+      if (tz && !isValidTz(tz)) { siteErrEl.textContent = t("site.err"); return; }
+      siteErrEl.textContent = "";
+      siteSaving = true;
+      siteSaveBtn.disabled = true;
+      siteSaveBtn.textContent = t("site.saving");
+      apiPost({ action: "settings", timezone: tz }).then(function (res) {
+        siteSaving = false;
+        siteSaveBtn.disabled = false;
+        siteSaveBtn.textContent = t("site.save");
+        applyServerSettings(res.settings);
+        timers = res.items;
+        render();
+        siteStateEl.textContent = siteTz
+          ? t("site.saved", { zone: siteTz.replace(/_/g, " ") + " · " + tzOffsetLabel(Date.now(), siteTz) })
+          : t("site.unset");
+      }, function (err) {
+        siteSaving = false;
+        siteSaveBtn.disabled = false;
+        siteSaveBtn.textContent = t("site.save");
+        if (err && err.code === "bad_password") {
+          lockAgain(t("gate.expired"));
+          return;
+        }
+        siteErrEl.textContent = (err && err.message && err.message !== "network") ? err.message : t("site.err");
+      });
+    });
   }
 
-  saveCfgBtn.addEventListener("click", function () {
-    var api = apiInput.value.trim();
-    var key = keyInput.value;
-    if (!apiUrlShapeOk(api)) {
-      flashCfg("Link chưa đúng dạng: phải bắt đầu bằng https:// và kết thúc bằng /exec (link Web app sau khi Triển khai).", false);
-      return;
-    }
-    cfg = { apiUrl: api, adminKey: key, fromBrowser: true };
+  /* ------------------------------ language ---------------------------- */
+
+  function detectLang() {
     try {
-      window.localStorage.setItem(CFG_KEY, JSON.stringify({ apiUrl: api, adminKey: key }));
+      var saved = window.localStorage.getItem(LANG_KEY);
+      if (saved === "vi" || saved === "en") return saved;
     } catch (e) { /* ignore */ }
-    fillCfgUi();
-    flashCfg(api
-      ? "Đã lưu cấu hình trên trình duyệt này. Bấm “Tải config.js” và thay file config.js trong thư mục để trang chính (index.html) cũng dùng link này."
-      : "Đã xoá link. Admin sẽ không tải được cho tới khi bạn dán link /exec vào lại.", true);
-    items = [];
-    resetForm();
-    render();
-    if (api) fetchList(false);
-    else setSyncState("Chưa cấu hình link Google Sheets", true);
-  });
-
-  function downloadFile(name, content, mime) {
-    var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    var nav = (navigator.language || "vi").toLowerCase();
+    return nav.indexOf("vi") === 0 ? "vi" : "en";
   }
 
-  downloadCfgBtn.addEventListener("click", function () {
-    var api = apiInput.value.trim();
-    var key = keyInput.value;
-    if (!apiUrlShapeOk(api)) {
-      flashCfg("Link chưa đúng dạng: phải bắt đầu bằng https:// và kết thúc bằng /exec.", false);
-      return;
-    }
-    var content =
-      "// config.js — cấu hình dùng chung cho index.html và admin.html\n" +
-      "// API_URL: link Ứng dụng web (Web app) của Google Apps Script, kết thúc bằng /exec.\n" +
-      "// ADMIN_KEY: mật khẩu quản trị, phải trùng với ADMIN_KEY trong Code.gs.\n" +
-      "window.APP_CONFIG = {\n" +
-      "  API_URL: " + JSON.stringify(api) + ",\n" +
-      "  ADMIN_KEY: " + JSON.stringify(key) + "\n" +
-      "};\n";
-    downloadFile("config.js", content, "text/javascript;charset=utf-8");
-    flashCfg(api
-      ? "Đã tải config.js — thay file config.js trong thư mục rồi đẩy cả thư mục lên GitHub."
-      : "Đã tải config.js (chưa có link). Dán link /exec rồi tải lại nếu cần.", true);
-  });
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.title = unlocked ? t("admin.title") : t("admin.title");
 
-  /* --------------------------- Code.gs helpers ------------------------ */
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+      el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph")));
+    });
+    document.querySelectorAll(".lang button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-lang") === lang);
+      b.setAttribute("aria-pressed", b.getAttribute("data-lang") === lang ? "true" : "false");
+    });
 
-  function gsSource() {
-    var el = document.getElementById("gs-source");
-    if (!el) return "";
-    return el.textContent.replace(/^\r?\n/, "").replace(/\s+$/, "\n");
+    if (!editingId) submitBtn.textContent = t("form.submit");
+    setGateBusy(gateSubmitEl.disabled);
+    populateSiteTzSelect();
+    updateSiteUi();
+    updateTzUi();
+    if (unlocked) render();
+    if (tzModalEl && !tzModalEl.hidden) renderTzList();
   }
 
-  function fallbackCopy(text) {
-    try {
-      var ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.top = "-1000px";
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = document.execCommand("copy");
-      ta.remove();
-      return ok;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  $("#btn-copy-gs").addEventListener("click", function () {
-    var text = gsSource();
-    function done(ok) {
-      flashSetup(ok
-        ? "Đã sao chép Code.gs vào bộ nhớ tạm — dán vào Apps Script."
-        : "Không sao chép tự động được. Bấm “Tải Code.gs” rồi mở file để copy.", ok);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
-    } else {
-      done(fallbackCopy(text));
-    }
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var next = b.getAttribute("data-lang");
+      if (next === lang) return;
+      lang = next;
+      try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
+      flash("");
+      applyLang();
+    });
   });
 
-  $("#btn-download-gs").addEventListener("click", function () {
-    downloadFile("Code.gs", gsSource(), "text/plain;charset=utf-8");
-    flashSetup("Đã tải Code.gs — dán toàn bộ file vào Apps Script của Google Sheet.", true);
+  gateForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var pass = gatePassEl.value;
+    if (!pass) { setGateMsg(t("gate.wrong")); return; }
+    setGateMsg("");
+    unlock(pass, false);
   });
 
   /* -------------------------------- boot ------------------------------ */
 
-  refreshBtn.addEventListener("click", function () { fetchList(false); });
+  if (clockTzEl) clockTzEl.addEventListener("click", openTzModal);
+  if (tzModalEl) {
+    tzModalEl.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-tz-close]")) { closeTzModal(); return; }
+      var row = ev.target.closest(".tz-row");
+      if (!row || !tzListEl.contains(row)) return;
+      applyTimezone(row.dataset.tz || "");
+      closeTzModal();
+    });
+  }
+  if (tzSearchEl) tzSearchEl.addEventListener("input", renderTzList);
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && tzModalEl && !tzModalEl.hidden) closeTzModal();
+  });
 
-  fillCfgUi();
-  render();
-  if (apiUrlValid()) fetchList(false);
-
-  window.setInterval(function () {
-    if (apiUrlValid()) fetchList(true);
-  }, POLL_MS);
+  window.addEventListener("storage", function (ev) {
+    if (ev.key === LANG_KEY) {
+      var saved = ev.newValue;
+      if ((saved === "vi" || saved === "en") && saved !== lang) {
+        lang = saved;
+        applyLang();
+      }
+      return;
+    }
+    if (ev.key === TZ_KEY) {
+      var nextTz = ev.newValue || "";
+      if (nextTz && !isValidTz(nextTz)) nextTz = "";
+      if (nextTz !== selectedTz) applyTimezone(nextTz, true);
+    }
+  });
 
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && apiUrlValid()) fetchList(true);
+    if (!document.hidden) {
+      tick();
+      if (unlocked) fetchList(true);
+    }
   });
+
+  window.addEventListener("online", function () { if (unlocked) fetchList(true); });
+
+  lang = detectLang();
+  selectedTz = loadSavedTz();
+  startEl.value = toInputValue(Date.now());
+  endEl.value = toInputValue(Date.now() + 72 * 3600000);
+  hoursEl.value = "72";
+  syncMode();
+  applyLang();
+  setSync("");
+
+  var savedPass = "";
+  try { savedPass = window.sessionStorage.getItem(PASS_KEY) || ""; } catch (e) { savedPass = ""; }
+  if (savedPass) {
+    unlock(savedPass, true);
+  } else {
+    lockAgain("");
+  }
 })();
 </script>
 </body>

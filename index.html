@@ -7,7 +7,7 @@
 <title>Đếm ngược thời gian</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
 <style>
-  *, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
 
   :root {
     --bg: #0b0f16;
@@ -69,9 +69,12 @@
   .clock .tz {
     display: inline-block; margin-top: 7px; padding: 3px 10px;
     border-radius: 999px; background: #0d1421; border: 1px solid var(--line);
-    color: var(--muted); font-size: 11px; letter-spacing: 0.05em;
-    font-variant-numeric: tabular-nums; white-space: nowrap;
+    color: var(--muted); font: inherit; font-size: 11px; letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
   }
+  .clock .tz:hover { background: #16223a; border-color: #33456b; color: var(--txt); }
+  .clock .tz::after { content: " ▾"; font-size: 9px; opacity: 0.7; }
 
   .panel {
     background: linear-gradient(180deg, #141d2e, #101725);
@@ -130,8 +133,6 @@
 
   .btn.small { padding: 8px 14px; min-height: 36px; font-size: 13px; }
 
-  a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-
   .err { margin: 0; min-height: 18px; font-size: 13px; color: var(--danger); }
   .err.ok { color: var(--accent); }
 
@@ -169,6 +170,7 @@
   .icon.edit:hover { background: #17243a; color: var(--accent); }
 
   .meta { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .meta.site-meta { margin-top: 3px; color: #a9b8d4; }
 
   .digits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 13px 0 11px; }
 
@@ -214,6 +216,45 @@
 
   .tz-note { margin: -6px 0 0; text-align: center; color: var(--muted); font-size: 12px; opacity: 0.85; }
 
+  body.tz-open { overflow: hidden; }
+
+  .tz-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; }
+  .tz-backdrop { position: absolute; inset: 0; background: rgba(3, 7, 14, 0.72); backdrop-filter: blur(3px); }
+  .tz-dialog {
+    position: relative; width: min(580px, 100%); max-height: min(80vh, 760px);
+    display: flex; flex-direction: column; gap: 10px;
+    background: linear-gradient(180deg, #141d2e, #101725);
+    border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+    box-shadow: 0 24px 80px -20px #000;
+  }
+  .tz-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tz-head h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .tz-dialog .sub { margin: 0; }
+  #tz-search {
+    width: 100%; background: var(--card-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 11px 12px; min-height: 44px; color: var(--txt);
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  #tz-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.16); }
+  .tz-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; min-height: 120px; }
+  .tz-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    width: 100%; text-align: left; background: #0f1829; border: 1px solid transparent;
+    border-radius: 10px; padding: 9px 11px; cursor: pointer; color: var(--txt);
+    font: inherit; transition: background 0.12s, border-color 0.12s;
+  }
+  .tz-row:hover { background: #17243a; border-color: #2c4266; }
+  .tz-row.active { border-color: var(--accent); background: rgba(79, 209, 197, 0.08); }
+  .tz-row-name { font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; min-width: 0; }
+  .tz-row-sub { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .tz-row-meta { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); }
+  .tz-row-time { display: block; color: var(--txt); font-size: 15px; letter-spacing: 0.02em; }
+  .tz-empty { margin: 8px 0; text-align: center; color: var(--muted); font-size: 13px; }
+  @media (max-width: 560px) {
+    .tz-dialog { max-height: 86vh; padding: 14px; }
+    .tz-row { padding: 9px; }
+  }
+
   footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
 
   .file-btn { position: relative; overflow: hidden; }
@@ -235,7 +276,7 @@
   <header>
     <div>
       <h1 data-i18n="app.title">Đếm ngược thời gian</h1>
-      <p class="sub" data-i18n="app.sub">Nhiều mốc cùng lúc · lưu trên máy bạn</p>
+      <p class="sub" data-i18n="app.sub">Nhiều mốc cùng lúc</p>
     </div>
     <div class="head-right">
       <div class="lang" role="group" aria-label="Language">
@@ -245,244 +286,120 @@
       <div class="clock">
         <b id="clock-time">--:--:--</b>
         <span id="clock-date">—</span>
-        <span class="tz" id="clock-tz">—</span>
+        <button type="button" class="tz" id="clock-tz">—</button>
       </div>
     </div>
   </header>
 
-  <form id="form" class="panel" autocomplete="off">
-    <div class="edit-banner" id="edit-banner" hidden>
-      <span data-i18n="edit.editing">Đang sửa mốc</span>
-      <button class="btn ghost small" type="button" id="btn-cancel-edit" data-i18n="edit.cancel">Bỏ sửa</button>
-    </div>
-
-    <div class="fields">
-      <div class="field">
-        <label for="name" data-i18n="form.name">Tên mốc</label>
-        <input id="name" type="text" maxlength="80" data-i18n-ph="form.namePh" placeholder="Ví dụ: 72h từ 4:44 17/11">
-      </div>
-
-      <div class="field">
-        <label for="mode" data-i18n="form.mode">Cách tính</label>
-        <select id="mode">
-          <option value="duration" selected data-i18n="form.modeDuration">Số giờ từ mốc bắt đầu</option>
-          <option value="end" data-i18n="form.modeEnd">Thời điểm kết thúc cụ thể</option>
-        </select>
-      </div>
-
-      <div class="field" id="field-start">
-        <label for="start" id="lbl-start">Mốc bắt đầu</label>
-        <input id="start" type="datetime-local">
-      </div>
-
-      <div class="field" id="field-hours">
-        <label for="hours" data-i18n="form.hours">Số giờ</label>
-        <input id="hours" type="number" value="72" min="0.01" step="0.01" inputmode="decimal">
-      </div>
-
-      <div class="field" id="field-end" hidden>
-        <label for="end" id="lbl-end">Kết thúc lúc</label>
-        <input id="end" type="datetime-local">
-      </div>
-    </div>
-
-    <div class="chips" id="chips">
-      <button class="chip" type="button" data-hours="24" data-i18n="chip.24">+24 giờ từ bây giờ</button>
-      <button class="chip" type="button" data-hours="48" data-i18n="chip.48">+48 giờ</button>
-      <button class="chip" type="button" data-hours="72" data-i18n="chip.72">+72 giờ</button>
-      <button class="chip" type="button" data-hours="168" data-i18n="chip.168">+7 ngày</button>
-    </div>
-
-    <button class="btn" type="submit" id="btn-submit" data-i18n="form.submit">Thêm bộ đếm</button>
-    <p class="err" id="err" role="status" aria-live="polite"></p>
-  </form>
-
   <section class="grid" id="list" aria-live="polite"></section>
-  <p class="empty" id="empty" data-i18n="empty">Chưa có bộ đếm nào. Thêm cái đầu tiên đi.</p>
+  <p class="empty" id="empty" data-i18n="empty">Chưa có mốc nào.</p>
   <p class="tz-note" data-i18n="hint.tz">Giờ và ngày tính theo thiết bị của bạn — mở bằng máy nào thì theo múi giờ máy đó.</p>
-
-  <footer>
-    <a class="btn ghost" id="link-admin" href="admin.html" hidden data-i18n="io.admin">Quản trị</a>
-    <button class="btn ghost" type="button" id="btn-export" data-i18n="io.export">Xuất dữ liệu</button>
-    <span class="btn ghost file-btn" id="import-wrap">
-      <span data-i18n="io.import">Nhập dữ liệu</span>
-      <input type="file" id="file-import" accept="application/json,.json">
-    </span>
-    <span class="muted" id="save-state" data-i18n="state.default">Dữ liệu nằm trên máy này, không nằm trên mạng</span>
-  </footer>
 
 </div>
 
-<script src="config.js"></script>
+<div class="tz-modal" id="tz-modal" hidden>
+  <div class="tz-backdrop" data-tz-close></div>
+  <div class="tz-dialog" role="dialog" aria-modal="true" aria-labelledby="tz-title">
+    <div class="tz-head">
+      <h2 id="tz-title" data-i18n="tz.title">Múi giờ thế giới</h2>
+      <button class="btn ghost small" type="button" data-tz-close data-i18n="tz.close">Đóng</button>
+    </div>
+    <p class="sub" data-i18n="tz.hint">Chọn múi giờ để xem đồng hồ và giờ kết thúc theo vùng đó. Mặc định tự động theo máy của bạn.</p>
+    <input id="tz-search" type="search" autocomplete="off" data-i18n-ph="tz.searchPh" placeholder="Tìm thành phố hoặc múi giờ (vd: Tokyo, New York, +7)…">
+    <div class="tz-list" id="tz-list" role="listbox" aria-label="Múi giờ"></div>
+    <p class="tz-empty" id="tz-empty" hidden data-i18n="tz.noMatch">Không tìm thấy múi giờ phù hợp.</p>
+  </div>
+</div>
 
+<script src="config.js"></script>
 <script>
 (function () {
   "use strict";
 
-  var KEY = "dem-nguoc:v1";
-  var LEGACY_DRAFT = "dem-nguoc:draft";
+  var CFG = window.APP_CONFIG || {};
+  var API_URL = (typeof CFG.API_URL === "string" && /^https?:\/\//i.test(CFG.API_URL.trim()))
+    ? CFG.API_URL.trim()
+    : "/api/timers";
+  var DIRECT = API_URL !== "/api/timers";
   var LANG_KEY = "dem-nguoc:lang";
+  var TZ_KEY = "dem-nguoc:tz";
   var TICK_MS = 250;
-
-  var CFG = (window.APP_CONFIG && typeof window.APP_CONFIG === "object") ? window.APP_CONFIG : {};
-  var API_URL = typeof CFG.API_URL === "string" ? CFG.API_URL.trim() : "";
-  var REMOTE = /^https?:\/\//i.test(API_URL);
-  var REMOTE_POLL_MS = 30000;
-  var remoteBusy = false;
-  var remoteSig = "";
+  var POLL_MS = 30000;
 
   var I18N = {
     vi: {
       "app.title": "Đếm ngược thời gian",
-      "app.sub": "Nhiều mốc cùng lúc · lưu trên máy bạn",
-      "app.subRemote": "Nhiều mốc cùng lúc · đồng bộ từ Google Sheets",
-      "form.name": "Tên mốc",
-      "form.namePh": "Ví dụ: 72h từ 4:44 17/11",
-      "form.mode": "Cách tính",
-      "form.modeDuration": "Số giờ từ mốc bắt đầu",
-      "form.modeEnd": "Thời điểm kết thúc cụ thể",
-      "form.start": "Mốc bắt đầu",
-      "form.hours": "Số giờ",
-      "form.end": "Kết thúc lúc",
-      "form.submit": "Thêm bộ đếm",
-      "edit.editing": "Đang sửa mốc",
-      "edit.cancel": "Bỏ sửa",
-      "edit.save": "Lưu thay đổi",
-      "edit.title": "Sửa mốc",
-      "del.title": "Xoá mốc",
-      "del.confirm": "Xoá mốc \"{name}\"?",
-      "chip.24": "+24 giờ từ bây giờ",
-      "chip.48": "+48 giờ",
-      "chip.72": "+72 giờ",
-      "chip.168": "+7 ngày",
-      "empty": "Chưa có bộ đếm nào. Thêm cái đầu tiên đi.",
-      "empty.remote": "Chưa có mốc nào. Vào trang Quản trị để thêm ngày giờ.",
-      "hint.tz": "Giờ và ngày tính theo thiết bị của bạn — mở bằng máy nào thì theo múi giờ máy đó.",
-      "tz.your": "Múi giờ của bạn",
-      "io.export": "Xuất dữ liệu",
-      "io.import": "Nhập dữ liệu",
-      "io.admin": "Quản trị",
-      "state.default": "Dữ liệu nằm trên máy này, không nằm trên mạng",
-      "state.saved": "Đã lưu trên trình duyệt này",
-      "state.sync": "Đã đồng bộ từ tab khác",
-      "state.corrupt": "Dữ liệu cũ bị hỏng, đã bỏ qua",
-      "state.fail": "Không lưu được (chế độ riêng tư hoặc hết dung lượng)",
-      "state.remoteDefault": "Dữ liệu đồng bộ từ Google Sheets",
-      "state.synced": "Đã đồng bộ · {time}",
-      "state.remoteFail": "Không kết nối được Google Sheets — đang hiện bản lưu trên máy",
-      "state.remoteSlow": "Google Sheets phản hồi chậm…",
-      "err.hours": "Số giờ phải lớn hơn 0.",
-      "err.hoursBig": "Số giờ quá lớn (tối đa 50 năm).",
-      "err.start": "Mốc bắt đầu không hợp lệ.",
-      "err.end": "Chọn thời điểm kết thúc.",
-      "err.json": "File JSON không hợp lệ.",
-      "err.read": "Không đọc được file.",
-      "ok.added": "Đã thêm. Mốc đã lưu.",
-      "ok.updated": "Đã cập nhật. Mốc đã lưu.",
-      "ok.chip": "Đã điền. Bấm Thêm bộ đếm.",
-      "ok.exported": "Đã xuất {n} mốc.",
-      "ok.imported": "Đã nhập {n} mốc.",
-      "ok.deleted": "Đã xoá.",
-      "meta.ends": "Kết thúc:",
+      "app.sub": "Nhiều mốc cùng lúc",
+      "empty": "Chưa có mốc nào.",
+      "hint.tz": "Mặc định theo múi giờ máy bạn — bấm nhãn múi giờ góc phải để xem giờ toàn thế giới và đổi vùng.",
+      "tz.title": "Múi giờ thế giới",
+      "tz.hint": "Chọn múi giờ để xem đồng hồ và giờ kết thúc theo vùng đó. Mặc định tự động theo máy của bạn.",
+      "tz.close": "Đóng",
+      "tz.searchPh": "Tìm thành phố hoặc múi giờ (vd: Tokyo, New York, +7)…",
+      "tz.auto": "Tự động theo máy",
+      "tz.autoSub": "Máy bạn: {zone}",
+      "tz.active": "Đang dùng",
+      "tz.noMatch": "Không tìm thấy múi giờ phù hợp.",
+      "tz.button": "Chọn múi giờ",
+      "tz.system": "Múi giờ hệ thống (admin)",
+      "meta.ends": "Kết thúc (giờ bạn):",
+      "meta.system": "Giờ hệ thống:",
+      "meta.systemNone": "Múi giờ hệ thống chưa đặt",
       "unit.days": "ngày",
       "unit.hours": "giờ",
       "unit.mins": "phút",
       "unit.secs": "giây",
       "note.left": "còn {v}",
       "note.done": "đã xong {v} trước",
-      "default.name": "Bộ đếm",
-      "default.chipName": "+{h}h từ {time}"
+      "default.name": "Bộ đếm"
     },
     en: {
       "app.title": "Countdown Timer",
-      "app.sub": "Multiple timers at once · saved on your device",
-      "app.subRemote": "Multiple timers at once · synced from Google Sheets",
-      "form.name": "Timer name",
-      "form.namePh": "e.g. 72h from 4:44 Nov 17",
-      "form.mode": "Mode",
-      "form.modeDuration": "Hours from a start time",
-      "form.modeEnd": "Specific end time",
-      "form.start": "Start time",
-      "form.hours": "Hours",
-      "form.end": "Ends at",
-      "form.submit": "Add timer",
-      "edit.editing": "Editing timer",
-      "edit.cancel": "Cancel edit",
-      "edit.save": "Save changes",
-      "edit.title": "Edit timer",
-      "del.title": "Delete timer",
-      "del.confirm": "Delete timer \"{name}\"?",
-      "chip.24": "+24 hours from now",
-      "chip.48": "+48 hours",
-      "chip.72": "+72 hours",
-      "chip.168": "+7 days",
-      "empty": "No timers yet. Add the first one.",
-      "empty.remote": "No timers yet. Open the Admin page to add a date and time.",
-      "hint.tz": "Times follow your device — open it on any machine and it uses that machine's time zone.",
-      "tz.your": "Your time zone",
-      "io.export": "Export data",
-      "io.import": "Import data",
-      "io.admin": "Admin",
-      "state.default": "Data lives on this device, not online",
-      "state.saved": "Saved in this browser",
-      "state.sync": "Synced from another tab",
-      "state.corrupt": "Old data was corrupt, skipped",
-      "state.fail": "Could not save (private mode or storage full)",
-      "state.remoteDefault": "Synced from Google Sheets",
-      "state.synced": "Synced · {time}",
-      "state.remoteFail": "Can't reach Google Sheets — showing the local cache",
-      "state.remoteSlow": "Google Sheets is slow to respond…",
-      "err.hours": "Hours must be greater than 0.",
-      "err.hoursBig": "Too many hours (50 year max).",
-      "err.start": "Invalid start time.",
-      "err.end": "Pick an end time.",
-      "err.json": "Invalid JSON file.",
-      "err.read": "Could not read the file.",
-      "ok.added": "Added. Timer saved.",
-      "ok.updated": "Updated. Timer saved.",
-      "ok.chip": "Filled in. Hit Add timer.",
-      "ok.exported": "Exported {n} timers.",
-      "ok.imported": "Imported {n} timers.",
-      "ok.deleted": "Deleted.",
-      "meta.ends": "Ends:",
+      "app.sub": "Multiple timers at once",
+      "empty": "No timers yet.",
+      "hint.tz": "Defaults to your device time zone — click the time zone badge to view world clocks and switch zones.",
+      "tz.title": "World time zones",
+      "tz.hint": "Pick a time zone to view the clock and end times in that region. Defaults to your device automatically.",
+      "tz.close": "Close",
+      "tz.searchPh": "Search city or time zone (e.g. Tokyo, New York, +7)…",
+      "tz.auto": "Automatic (this device)",
+      "tz.autoSub": "Your device: {zone}",
+      "tz.active": "Active",
+      "tz.noMatch": "No matching time zone.",
+      "tz.button": "Choose time zone",
+      "tz.system": "System time zone (admin)",
+      "meta.ends": "Ends (your time):",
+      "meta.system": "System time:",
       "unit.days": "days",
       "unit.hours": "hours",
       "unit.mins": "mins",
       "unit.secs": "secs",
       "note.left": "{v} left",
       "note.done": "finished {v} ago",
-      "default.name": "Timer",
-      "default.chipName": "+{h}h from {time}"
+      "default.name": "Timer"
     }
   };
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
-
   var listEl = $("#list");
   var emptyEl = $("#empty");
-  var errEl = $("#err");
-  var hoursEl = $("#hours");
-  var startEl = $("#start");
-  var endEl = $("#end");
-  var modeEl = $("#mode");
-  var nameEl = $("#name");
-  var formEl = $("#form");
-  var submitBtn = $("#btn-submit");
-  var editBanner = $("#edit-banner");
-  var saveStateEl = $("#save-state");
+  var clockTimeEl = $("#clock-time");
+  var clockDateEl = $("#clock-date");
   var clockTzEl = $("#clock-tz");
-  var lblStartEl = $("#lbl-start");
-  var lblEndEl = $("#lbl-end");
-  var linkAdminEl = $("#link-admin");
-  var importWrapEl = $("#import-wrap");
-  var subEl = $(".sub");
+  var tzModalEl = $("#tz-modal");
+  var tzListEl = $("#tz-list");
+  var tzSearchEl = $("#tz-search");
+  var tzEmptyEl = $("#tz-empty");
 
   var refs = new Map();
   var lang = "vi";
-  var editingId = null;
+  var selectedTz = "";
+  var siteTz = "";
+  var tzRowRefs = [];
+  var tzLastRefresh = 0;
   var timers = [];
-
-  /* ------------------------------ i18n ------------------------------ */
+  var busy = false;
+  var lastSig = "";
 
   function t(key, vars) {
     var pack = I18N[lang] || I18N.vi;
@@ -498,9 +415,6 @@
   }
 
   function locale() { return lang === "vi" ? "vi-VN" : "en-US"; }
-
-  /* --------------------------- time helpers -------------------------- */
-
   function pad(n) { return String(n).padStart(2, "0"); }
 
   function uid() {
@@ -510,22 +424,132 @@
     return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   }
 
-  function toInputValue(ts) {
-    var d = new Date(ts);
-    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
-      "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  /* --------------------------- time zones ---------------------------- */
+
+  var TZ_FALLBACK = ["UTC", "Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York", "America/Toronto", "America/Mexico_City", "America/Bogota", "America/Lima", "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "Atlantic/Reykjavik", "Europe/London", "Europe/Lisbon", "Europe/Paris", "Europe/Berlin", "Europe/Madrid", "Europe/Rome", "Europe/Amsterdam", "Europe/Stockholm", "Europe/Warsaw", "Europe/Athens", "Europe/Helsinki", "Europe/Kyiv", "Europe/Istanbul", "Europe/Moscow", "Africa/Casablanca", "Africa/Lagos", "Africa/Cairo", "Africa/Johannesburg", "Africa/Nairobi", "Asia/Jerusalem", "Asia/Riyadh", "Asia/Dubai", "Asia/Tehran", "Asia/Karachi", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Dhaka", "Asia/Yangon", "Asia/Bangkok", "Asia/Ho_Chi_Minh", "Asia/Jakarta", "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Manila", "Asia/Hong_Kong", "Asia/Shanghai", "Asia/Taipei", "Asia/Seoul", "Asia/Tokyo", "Australia/Perth", "Australia/Adelaide", "Australia/Sydney", "Pacific/Auckland", "Pacific/Fiji"];
+
+  var TZ_ALIASES = {
+    "Asia/Ho_Chi_Minh": "saigon sai gon hcm hanoi ha noi vietnam viet nam ho chi minh",
+    "Asia/Saigon": "saigon sai gon hcm hanoi ha noi vietnam viet nam ho chi minh",
+    "Asia/Kolkata": "india delhi mumbai kolkata calcutta",
+    "Asia/Calcutta": "india delhi mumbai kolkata calcutta",
+    "Asia/Yangon": "myanmar burma",
+    "Asia/Kathmandu": "nepal",
+    "America/New_York": "new york est edt usa east",
+    "America/Los_Angeles": "los angeles pst pdt california usa west",
+    "America/Chicago": "chicago cst cdt usa central",
+    "America/Denver": "denver mst usa mountain",
+    "Europe/London": "london uk gmt bst britain england",
+    "Europe/Paris": "paris france cet cest",
+    "Europe/Berlin": "berlin germany",
+    "Europe/Moscow": "moscow russia",
+    "Asia/Tokyo": "tokyo japan jst",
+    "Asia/Seoul": "seoul korea kst",
+    "Asia/Shanghai": "shanghai beijing china cst",
+    "Asia/Hong_Kong": "hong kong hk",
+    "Asia/Singapore": "singapore sgt",
+    "Asia/Bangkok": "bangkok thailand",
+    "Asia/Taipei": "taipei taiwan",
+    "Asia/Dubai": "dubai uae emirates",
+    "Asia/Jakarta": "jakarta indonesia",
+    "Asia/Manila": "manila philippines",
+    "Asia/Kuala_Lumpur": "kuala lumpur malaysia",
+    "Australia/Sydney": "sydney australia aedt aest",
+    "Pacific/Auckland": "auckland new zealand",
+    "Pacific/Honolulu": "honolulu hawaii",
+    "UTC": "utc gmt zulu"
+  };
+
+  var tzFmtCache = {};
+  var tzListCache = null;
+  var autoTz = detectAutoTz();
+
+  function detectAutoTz() {
+    try {
+      var z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (z) return z;
+    } catch (e) { /* fall through */ }
+    return "UTC";
   }
 
-  function fmtFull(ts) {
-    var d = new Date(ts);
-    return pad(d.getHours()) + ":" + pad(d.getMinutes()) +
-      " · " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+  function isValidTz(z) {
+    if (!z) return false;
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: z }).format(new Date());
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function loadSavedTz() {
+    try {
+      var z = window.localStorage.getItem(TZ_KEY) || "";
+      return isValidTz(z) ? z : "";
+    } catch (e) { return ""; }
+  }
+
+  function effectiveTz() { return selectedTz || autoTz || "UTC"; }
+
+  function tzParts(ts, tz) {
+    tz = tz || effectiveTz();
+    var key = "p|" + tz;
+    var fmt = tzFmtCache[key];
+    if (!fmt) {
+      fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+      tzFmtCache[key] = fmt;
+    }
+    var parts = fmt.formatToParts(new Date(ts));
+    var out = { year: 0, month: 0, day: 0, hour: 0, minute: 0, second: 0 };
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (p.type === "year") out.year = +p.value;
+      else if (p.type === "month") out.month = +p.value;
+      else if (p.type === "day") out.day = +p.value;
+      else if (p.type === "hour") out.hour = +p.value;
+      else if (p.type === "minute") out.minute = +p.value;
+      else if (p.type === "second") out.second = +p.value;
+    }
+    if (out.hour === 24) out.hour = 0;
+    return out;
+  }
+
+  function zoneOffsetMinutes(ts, tz) {
+    var p = tzParts(ts, tz);
+    var asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    return Math.round((asUtc - Math.floor(ts / 1000) * 1000) / 60000);
+  }
+
+  function tzOffsetLabel(ts, tz) {
+    var mins = zoneOffsetMinutes(ts, tz || effectiveTz());
+    var sign = mins < 0 ? "-" : "+";
+    var abs = Math.abs(mins);
+    return "GMT" + sign + Math.floor(abs / 60) + (abs % 60 ? ":" + pad(abs % 60) : "");
+  }
+
+  function fmtFull(ts, tz) {
+    var p = tzParts(ts, tz);
+    return pad(p.hour) + ":" + pad(p.minute) +
+      " · " + pad(p.day) + "/" + pad(p.month) + "/" + p.year;
+  }
+
+  function fmtClock(ts) {
+    var p = tzParts(ts);
+    return pad(p.hour) + ":" + pad(p.minute) + ":" + pad(p.second);
+  }
+
+  function fmtShortClock(ts, tz) {
+    var p = tzParts(ts, tz);
+    return pad(p.hour) + ":" + pad(p.minute);
   }
 
   function fmtWeekday(ts) {
     try {
       return new Intl.DateTimeFormat(locale(), {
-        weekday: "long", day: "2-digit", month: "2-digit", year: "numeric"
+        weekday: "long", day: "2-digit", month: "2-digit", year: "numeric",
+        timeZone: effectiveTz()
       }).format(new Date(ts));
     } catch (e) {
       return fmtFull(ts);
@@ -533,33 +557,165 @@
   }
 
   function tzZoneName() {
-    try {
-      var z = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (z) return z.replace(/_/g, " ");
-    } catch (e) { /* fall through */ }
-    return "UTC";
+    return effectiveTz().replace(/_/g, " ");
   }
 
-  // Offset in effect at that exact instant, so DST dates label correctly.
-  function tzOffsetLabel(ts) {
-    var d = new Date(ts);
+  function tzBadge(ts) {
+    return tzZoneName() + " · " + tzOffsetLabel(ts);
+  }
+
+  function foldText(s) {
+    s = String(s == null ? "" : s).toLowerCase();
+    try { s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) { /* ignore */ }
+    return s.replace(/đ/g, "d");
+  }
+
+  function zoneList() {
+    if (tzListCache) return tzListCache;
+    var list = [];
     try {
-      var parts = new Intl.DateTimeFormat("en-US", { timeZoneName: "shortOffset" }).formatToParts(d);
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i].type === "timeZoneName") {
-          var v = parts[i].value.replace("UTC", "GMT");
-          if (/GMT|UTC|^\d/.test(v)) return v;
-        }
+      if (typeof Intl.supportedValuesOf === "function") {
+        list = Intl.supportedValuesOf("timeZone") || [];
       }
-    } catch (e) { /* fall through */ }
-
-    var mins = -d.getTimezoneOffset();
-    var sign = mins < 0 ? "-" : "+";
-    var abs = Math.abs(mins);
-    return "GMT" + sign + pad(Math.floor(abs / 60)) + ":" + pad(abs % 60);
+    } catch (e) { list = []; }
+    if (!list.length) list = TZ_FALLBACK.slice();
+    list = list.slice();
+    if (list.indexOf("UTC") === -1) list.unshift("UTC");
+    if (autoTz && list.indexOf(autoTz) === -1) list.push(autoTz);
+    list.sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; });
+    tzListCache = list;
+    return list;
   }
 
-  function tzBadge(ts) { return tzZoneName() + " · " + tzOffsetLabel(ts); }
+  function tzRowHaystack(zone, offset) {
+    var aliases = TZ_ALIASES[zone] || "";
+    return foldText(zone + " " + zone.replace(/[\/_]/g, " ") + " " + aliases + " " + offset);
+  }
+
+  function buildTzRow(zone, title, sub, timeText, offsetText, active, hay) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tz-row" + (active ? " active" : "");
+    btn.setAttribute("role", "option");
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+    btn.dataset.tz = zone;
+    btn.dataset.hay = hay;
+
+    var left = document.createElement("span");
+    left.className = "tz-row-name";
+    left.textContent = title;
+    if (sub) {
+      var sb = document.createElement("span");
+      sb.className = "tz-row-sub";
+      sb.textContent = sub;
+      left.appendChild(sb);
+    }
+
+    var meta = document.createElement("span");
+    meta.className = "tz-row-meta";
+    var time = document.createElement("b");
+    time.className = "tz-row-time";
+    time.textContent = timeText;
+    var off = document.createElement("span");
+    off.className = "tz-row-off";
+    off.textContent = offsetText + (active ? " · " + t("tz.active") : "");
+    meta.appendChild(time);
+    meta.appendChild(off);
+
+    btn.appendChild(left);
+    btn.appendChild(meta);
+    return btn;
+  }
+
+  function renderTzList() {
+    if (!tzListEl) return;
+    var q = foldText(tzSearchEl ? tzSearchEl.value : "").trim();
+    var now = Date.now();
+    tzLastRefresh = now;
+    tzRowRefs = [];
+    tzListEl.textContent = "";
+
+    var frag = document.createDocumentFragment();
+    var shown = 0;
+    var autoTitle = t("tz.auto");
+    var autoSub = t("tz.autoSub", { zone: autoTz.replace(/_/g, " ") });
+    var autoOff = tzOffsetLabel(now, autoTz);
+    var autoHay = foldText("auto tu dong may device " + autoTz + " " + autoTz.replace(/[\/_]/g, " ") + " " + autoOff);
+
+    function push(row) {
+      if (q && row.dataset.hay.indexOf(q) === -1) return;
+      frag.appendChild(row);
+      tzRowRefs.push(row);
+      shown++;
+    }
+
+    if (!q || autoHay.indexOf(q) !== -1) {
+      push(buildTzRow("", autoTitle, autoSub, fmtShortClock(now, autoTz), autoOff, !selectedTz, autoHay));
+    }
+
+    var zones = zoneList();
+    for (var i = 0; i < zones.length; i++) {
+      var z = zones[i];
+      var off = tzOffsetLabel(now, z);
+      var hay = tzRowHaystack(z, off);
+      if (q && hay.indexOf(q) === -1) continue;
+      var sub = (siteTz && z === siteTz) ? t("tz.system") : "";
+      push(buildTzRow(z, z.replace(/_/g, " "), sub, fmtShortClock(now, z), off, selectedTz === z, hay));
+    }
+
+    tzListEl.appendChild(frag);
+    if (tzEmptyEl) tzEmptyEl.hidden = shown > 0;
+    tzListEl.scrollTop = 0;
+  }
+
+  function refreshTzRowTimes() {
+    if (!tzRowRefs.length) return;
+    var now = Date.now();
+    tzLastRefresh = now;
+    for (var i = 0; i < tzRowRefs.length; i++) {
+      var row = tzRowRefs[i];
+      var z = row.dataset.tz || autoTz;
+      var timeEl = row.querySelector(".tz-row-time");
+      var offEl = row.querySelector(".tz-row-off");
+      if (timeEl) timeEl.textContent = fmtShortClock(now, z);
+      if (offEl && !row.classList.contains("active")) offEl.textContent = tzOffsetLabel(now, z);
+    }
+  }
+
+  function updateTzUi() {
+    if (!clockTzEl) return;
+    var label = t("tz.button");
+    clockTzEl.title = label;
+    clockTzEl.setAttribute("aria-label", label + ": " + tzZoneName());
+  }
+
+  function openTzModal() {
+    if (!tzModalEl) return;
+    tzModalEl.hidden = false;
+    document.body.classList.add("tz-open");
+    if (tzSearchEl) tzSearchEl.value = "";
+    renderTzList();
+    window.setTimeout(function () { try { if (tzSearchEl) tzSearchEl.focus(); } catch (e) {} }, 0);
+  }
+
+  function closeTzModal() {
+    if (!tzModalEl) return;
+    tzModalEl.hidden = true;
+    document.body.classList.remove("tz-open");
+    try { clockTzEl.focus(); } catch (e) {}
+  }
+
+  function applyTimezone(zone) {
+    if (zone && !isValidTz(zone)) zone = "";
+    selectedTz = zone;
+    try {
+      if (zone) window.localStorage.setItem(TZ_KEY, zone);
+      else window.localStorage.removeItem(TZ_KEY);
+    } catch (e) { /* ignore */ }
+    updateTzUi();
+    render();
+    if (tzModalEl && !tzModalEl.hidden) renderTzList();
+  }
 
   function human(ms) {
     var s = Math.floor(ms / 1000);
@@ -577,8 +733,6 @@
     if (m > 0) return m + "m";
     return s + "s";
   }
-
-  /* ------------------------------ data ------------------------------ */
 
   function normalize(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -612,122 +766,6 @@
     return out;
   }
 
-  function readJSON(key) {
-    try {
-      var raw = window.localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function writeJSON(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function save() {
-    if (!writeJSON(KEY, timers)) {
-      setSaveState(t("state.fail"), true);
-      return;
-    }
-    setSaveState(t("state.saved"));
-  }
-
-  var stateTimer = 0;
-  function setSaveState(text, bad) {
-    saveStateEl.textContent = text;
-    saveStateEl.style.color = bad ? "var(--danger)" : "";
-    window.clearTimeout(stateTimer);
-    if (bad) return;
-    stateTimer = window.setTimeout(function () {
-      saveStateEl.textContent = t(REMOTE ? "state.remoteDefault" : "state.default");
-      saveStateEl.style.color = "";
-    }, 2400);
-  }
-
-  function loadTimers() {
-    var list = [];
-
-    try {
-      var raw = window.localStorage.getItem(KEY);
-      if (raw) list = normalizeList(JSON.parse(raw));
-    } catch (e) {
-      setSaveState(t("state.corrupt"), true);
-    }
-
-    // One-time migration: pull anything left behind by the old admin-style build.
-    if (list.length === 0) {
-      var leftover = readJSON(LEGACY_DRAFT);
-      if (Array.isArray(leftover) && leftover.length) {
-        list = normalizeList(leftover);
-        writeJSON(KEY, list);
-      }
-      try { window.localStorage.removeItem(LEGACY_DRAFT); } catch (e) { /* ignore */ }
-    }
-
-    return list;
-  }
-
-  /* --------------------------- remote sync --------------------------- */
-
-  function fmtClock(ts) {
-    var d = new Date(ts);
-    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
-  }
-
-  function syncRemoteUi() {
-    formEl.hidden = REMOTE;
-    $("#btn-export").hidden = REMOTE;
-    importWrapEl.hidden = REMOTE;
-    linkAdminEl.hidden = !REMOTE;
-    if (subEl) subEl.textContent = t(REMOTE ? "app.subRemote" : "app.sub");
-  }
-
-  function fetchRemote() {
-    if (!REMOTE || remoteBusy) return;
-    remoteBusy = true;
-    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    var guard = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
-    var url = API_URL + (API_URL.indexOf("?") === -1 ? "?" : "&") + "action=list&t=" + Date.now();
-
-    fetch(url, { method: "GET", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
-      .then(function (data) {
-        if (!data || data.ok !== true || !Array.isArray(data.items)) throw new Error("bad payload");
-        var next = normalizeList(data.items);
-        var sig = JSON.stringify(next);
-        if (sig !== remoteSig) {
-          remoteSig = sig;
-          timers = next;
-          writeJSON(KEY, timers);   // cache the synced list so offline opens still show something
-          render();
-        }
-        remoteBusy = false;
-        window.clearTimeout(guard);
-        setSaveState(t("state.synced", { time: fmtClock(Date.now()) }));
-      })
-      .catch(function (err) {
-        remoteBusy = false;
-        window.clearTimeout(guard);
-        setSaveState(t(err && err.name === "AbortError" ? "state.remoteSlow" : "state.remoteFail"), true);
-      });
-  }
-
-  /* ----------------------------- rendering ---------------------------- */
-
-  function flash(msg, good) {
-    errEl.textContent = msg || "";
-    errEl.classList.toggle("ok", !!good);
-  }
-
   function buildCard(item) {
     var el = document.createElement("article");
     el.className = "card";
@@ -735,12 +773,9 @@
     el.innerHTML =
       '<div class="card-head">' +
         '<h3></h3>' +
-        '<div class="card-actions">' +
-          '<button class="icon edit" type="button">✎</button>' +
-          '<button class="icon del" type="button">✕</button>' +
-        '</div>' +
       '</div>' +
       '<p class="meta"></p>' +
+      '<p class="meta site-meta"></p>' +
       '<div class="digits">' +
         '<div><b class="d">00</b><span class="u-d"></span></div>' +
         '<div><b class="h">00</b><span class="u-h"></span></div>' +
@@ -753,38 +788,28 @@
     $("h3", el).textContent = item.name;
     $(".meta", el).textContent = t("meta.ends") + " " + fmtFull(item.end) +
       " (" + tzOffsetLabel(item.end) + ")";
+    var siteMeta = $(".site-meta", el);
+    if (siteTz && siteTz !== effectiveTz()) {
+      siteMeta.textContent = t("meta.system") + " " + fmtFull(item.end, siteTz) +
+        " · " + siteTz.replace(/_/g, " ") + " (" + tzOffsetLabel(item.end, siteTz) + ")";
+    } else {
+      siteMeta.hidden = true;
+    }
     $(".u-d", el).textContent = t("unit.days");
     $(".u-h", el).textContent = t("unit.hours");
     $(".u-m", el).textContent = t("unit.mins");
     $(".u-s", el).textContent = t("unit.secs");
-
-    var editBtn = $(".icon.edit", el);
-    editBtn.title = t("edit.title");
-    editBtn.setAttribute("aria-label", t("edit.title"));
-    editBtn.addEventListener("click", function () { startEdit(item.id); });
-
-    var delBtn = $(".icon.del", el);
-    delBtn.title = t("del.title");
-    delBtn.setAttribute("aria-label", t("del.title"));
-    delBtn.addEventListener("click", function () { removeItem(item.id); });
-
-    if (REMOTE) {
-      editBtn.hidden = true;
-      delBtn.hidden = true;
-    }
 
     refs.set(item.id, {
       el: el,
       d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
       bar: $(".bar i", el), pct: $(".pct", el), note: $(".note", el)
     });
-
     return el;
   }
 
   function render() {
     timers.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
-
     listEl.textContent = "";
     refs.clear();
 
@@ -793,21 +818,16 @@
     listEl.appendChild(frag);
 
     emptyEl.hidden = timers.length > 0;
-    if (timers.length === 0) emptyEl.textContent = t(REMOTE ? "empty.remote" : "empty");
-
+    if (timers.length === 0) emptyEl.textContent = t("empty");
     tick();
   }
 
   function tick() {
     var now = Date.now();
-    $("#clock-time").textContent =
-      pad(new Date(now).getHours()) + ":" + pad(new Date(now).getMinutes()) + ":" + pad(new Date(now).getSeconds());
-    $("#clock-date").textContent = fmtWeekday(now);
-
+    clockTimeEl.textContent = fmtClock(now);
+    clockDateEl.textContent = fmtWeekday(now);
     clockTzEl.textContent = tzBadge(now);
-    clockTzEl.title = t("tz.your") + " — " + tzBadge(now);
-    lblStartEl.textContent = t("form.start") + " · " + tzOffsetLabel(now);
-    lblEndEl.textContent = t("form.end") + " · " + tzOffsetLabel(now);
+    if (tzModalEl && !tzModalEl.hidden && now - tzLastRefresh >= 15000) refreshTzRowTimes();
 
     var nextName = "";
     var nextLeft = Infinity;
@@ -853,181 +873,38 @@
       : t("app.title");
   }
 
-  /* ------------------------------ actions ----------------------------- */
-
-  function startEdit(id) {
-    if (REMOTE) return;
-    var item = null;
-    for (var i = 0; i < timers.length; i++) if (timers[i].id === id) item = timers[i];
-    if (!item) return;
-
-    editingId = id;
-    nameEl.value = item.name;
-    modeEl.value = "end";
-    syncMode();
-    endEl.value = toInputValue(item.end);
-    startEl.value = toInputValue(item.start);
-
-    editBanner.hidden = false;
-    submitBtn.textContent = t("edit.save");
-    nameEl.focus();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function cancelEdit() {
-    editingId = null;
-    editBanner.hidden = true;
-    submitBtn.textContent = t("form.submit");
-    nameEl.value = "";
-    modeEl.value = "duration";
-    syncMode();
-    startEl.value = toInputValue(Date.now());
-    hoursEl.value = 72;
-    flash("");
-  }
-
-  function removeItem(id) {
-    if (REMOTE) return;
-    var item = null;
-    for (var i = 0; i < timers.length; i++) if (timers[i].id === id) item = timers[i];
-    if (!item) return;
-    if (!window.confirm(t("del.confirm", { name: item.name }))) return;
-
-    timers = timers.filter(function (x) { return x.id !== id; });
-    if (editingId === id) cancelEdit();
-    save();
-    render();
-    flash(t("ok.deleted"), true);
-  }
-
-  function syncMode() {
-    var isDuration = modeEl.value === "duration";
-    $("#field-start").hidden = !isDuration;
-    $("#field-hours").hidden = !isDuration;
-    $("#field-end").hidden = isDuration;
-  }
-
-  modeEl.addEventListener("change", syncMode);
-  $("#btn-cancel-edit").addEventListener("click", cancelEdit);
-
-  $("#chips").addEventListener("click", function (ev) {
-    var btn = ev.target.closest("[data-hours]");
-    if (!btn) return;
-    modeEl.value = "duration";
-    syncMode();
-    var now = Date.now();
-    if (!nameEl.value.trim()) {
-      nameEl.value = t("default.chipName", { h: btn.dataset.hours, time: fmtFull(now) });
-    }
-    startEl.value = toInputValue(now);
-    hoursEl.value = btn.dataset.hours;
-    flash(t("ok.chip"), true);
-  });
-
-  formEl.addEventListener("submit", function (ev) {
-    ev.preventDefault();
-    flash("");
-
-    var name = nameEl.value.trim() || t("default.name");
-    var start, end;
-
-    if (modeEl.value === "duration") {
-      var hours = parseFloat(hoursEl.value);
-      if (!Number.isFinite(hours) || hours <= 0) { flash(t("err.hours")); return; }
-      if (hours > 24 * 365 * 50) { flash(t("err.hoursBig")); return; }
-      var s = startEl.value ? new Date(startEl.value).getTime() : Date.now();
-      if (!Number.isFinite(s)) { flash(t("err.start")); return; }
-      start = s;
-      end = s + hours * 3600000;
-    } else {
-      var e = endEl.value ? new Date(endEl.value).getTime() : NaN;
-      if (!Number.isFinite(e)) { flash(t("err.end")); return; }
-      end = e;
-      start = Date.now();
-    }
-
-    if (editingId) {
-      for (var i = 0; i < timers.length; i++) {
-        if (timers[i].id === editingId) {
-          timers[i].name = name.slice(0, 80);
-          timers[i].start = Math.min(start, end);
-          timers[i].end = end;
-          break;
+  function fetchRemote() {
+    if (busy) return;
+    busy = true;
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var guard = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 35000);
+    fetch(API_URL + (DIRECT ? "?action=list&t=" : "?t=") + Date.now(), {
+      method: "GET", cache: "no-store", signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        window.clearTimeout(guard);
+        busy = false;
+        if (!data || data.ok !== true || !Array.isArray(data.items)) return;
+        var next = normalizeList(data.items);
+        var nextSiteTz = data.settings && typeof data.settings === "object" ? String(data.settings.timezone || "").trim() : "";
+        if (nextSiteTz && !isValidTz(nextSiteTz)) nextSiteTz = "";
+        var sig = JSON.stringify({ items: next, siteTz: nextSiteTz });
+        if (sig !== lastSig) {
+          lastSig = sig;
+          timers = next;
+          siteTz = nextSiteTz;
+          render();
         }
-      }
-      editingId = null;
-      editBanner.hidden = true;
-      submitBtn.textContent = t("form.submit");
-      save();
-      render();
-      flash(t("ok.updated"), true);
-    } else {
-      timers.push({
-        id: uid(),
-        name: name.slice(0, 80),
-        start: Math.min(start, end),
-        end: end,
-        created: Date.now()
+      })
+      .catch(function () {
+        window.clearTimeout(guard);
+        busy = false;
       });
-      save();
-      render();
-      flash(t("ok.added"), true);
-    }
-
-    nameEl.value = "";
-    startEl.value = toInputValue(Date.now());
-  });
-
-  $("#btn-export").addEventListener("click", function () {
-    var blob = new Blob([JSON.stringify(timers, null, 2) + "\n"], { type: "application/json" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "dem-nguoc-" + new Date().toISOString().slice(0, 10) + ".json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    flash(t("ok.exported", { n: timers.length }), true);
-  });
-
-  $("#file-import").addEventListener("change", function (ev) {
-    var file = ev.target.files && ev.target.files[0];
-    if (!file) return;
-
-    var reader = new FileReader();
-    reader.onload = function () {
-      var added = 0;
-      try {
-        var data = JSON.parse(String(reader.result));
-        if (!Array.isArray(data)) throw new Error("not an array");
-        var known = new Set(timers.map(function (x) { return x.id; }));
-        var incoming = normalizeList(data);
-        for (var i = 0; i < incoming.length; i++) {
-          var item = incoming[i];
-          if (known.has(item.id)) item.id = uid();
-          known.add(item.id);
-          timers.push(item);
-          added++;
-        }
-      } catch (e) {
-        flash(t("err.json"));
-        ev.target.value = "";
-        return;
-      }
-      save();
-      render();
-      flash(t("ok.imported", { n: added }), true);
-      ev.target.value = "";
-    };
-    reader.onerror = function () {
-      flash(t("err.read"));
-      ev.target.value = "";
-    };
-    reader.readAsText(file);
-  });
-
-  /* ------------------------------ language ---------------------------- */
+  }
 
   function detectLang() {
     try {
@@ -1041,7 +918,6 @@
   function applyLang() {
     document.documentElement.lang = lang;
     document.title = t("app.title");
-
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       el.textContent = t(el.getAttribute("data-i18n"));
     });
@@ -1052,13 +928,9 @@
       b.classList.toggle("active", b.getAttribute("data-lang") === lang);
       b.setAttribute("aria-pressed", b.getAttribute("data-lang") === lang ? "true" : "false");
     });
-
-    if (!editingId) submitBtn.textContent = t("form.submit");
-    saveStateEl.style.color = "";
-    saveStateEl.textContent = t(REMOTE ? "state.remoteDefault" : "state.default");
-    syncRemoteUi();
-
+    updateTzUi();
     render();
+    if (tzModalEl && !tzModalEl.hidden) renderTzList();
   }
 
   document.querySelectorAll(".lang button").forEach(function (b) {
@@ -1067,51 +939,60 @@
       if (next === lang) return;
       lang = next;
       try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
-      flash("");
       applyLang();
     });
   });
 
-  /* -------------------------------- boot ------------------------------ */
-
   window.addEventListener("storage", function (ev) {
-    if (ev.key === KEY) {
-      timers = loadTimers();
-      render();
-      setSaveState(t("state.sync"));
-      return;
-    }
     if (ev.key === LANG_KEY) {
       var saved = ev.newValue;
       if ((saved === "vi" || saved === "en") && saved !== lang) {
         lang = saved;
         applyLang();
       }
+      return;
     }
+    if (ev.key === TZ_KEY) {
+      var nextTz = ev.newValue || "";
+      if (nextTz && !isValidTz(nextTz)) nextTz = "";
+      if (nextTz !== selectedTz) {
+        selectedTz = nextTz;
+        updateTzUi();
+        render();
+        if (tzModalEl && !tzModalEl.hidden) renderTzList();
+      }
+    }
+  });
+
+  if (clockTzEl) clockTzEl.addEventListener("click", openTzModal);
+  if (tzModalEl) {
+    tzModalEl.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-tz-close]")) { closeTzModal(); return; }
+      var row = ev.target.closest(".tz-row");
+      if (!row || !tzListEl.contains(row)) return;
+      applyTimezone(row.dataset.tz || "");
+      closeTzModal();
+    });
+  }
+  if (tzSearchEl) tzSearchEl.addEventListener("input", renderTzList);
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && tzModalEl && !tzModalEl.hidden) closeTzModal();
   });
 
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) {
       tick();
-      if (REMOTE) fetchRemote();
+      fetchRemote();
     }
   });
 
   lang = detectLang();
-  timers = loadTimers();
-
-  startEl.value = toInputValue(Date.now());
-  endEl.value = toInputValue(Date.now() + 72 * 3600000);
-  syncMode();
-
+  selectedTz = loadSavedTz();
   applyLang();
   window.setInterval(tick, TICK_MS);
-
-  if (REMOTE) {
-    fetchRemote();
-    window.setInterval(fetchRemote, REMOTE_POLL_MS);
-    window.addEventListener("online", fetchRemote);
-  }
+  fetchRemote();
+  window.setInterval(fetchRemote, POLL_MS);
+  window.addEventListener("online", fetchRemote);
 })();
 </script>
 </body>
