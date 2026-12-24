@@ -1,0 +1,7 @@
+Code.gs
+config.js
+README.md
+*.md
+.env*
+.git
+node_modules
