@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Quản trị đếm ngược</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg: #0b0f16;
+    --card: #121b2b;
+    --card-2: #0d1421;
+    --line: #22304a;
+    --txt: #e8eefc;
+    --muted: #8ea0bf;
+    --accent: #4fd1c5;
+    --accent-2: #7c5cff;
+    --danger: #ff5d73;
+  }
+
+  html, body { margin: 0; }
+
+  body {
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--txt);
+    background:
+      radial-gradient(1100px 560px at 18% -12%, #17233a 0%, transparent 62%),
+      radial-gradient(900px 500px at 108% 8%, #1b1740 0%, transparent 55%),
+      var(--bg);
+    min-height: 100vh;
+    padding: 26px 16px 70px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [hidden] { display: none !important; }
+
+  .wrap { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+
+  h1 { margin: 0; font-size: clamp(21px, 3vw, 29px); letter-spacing: -0.02em; }
+  h2 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
+
+  .sub { margin: 7px 0 0; color: var(--muted); font-size: 13.5px; }
+
+  .panel {
+    background: linear-gradient(180deg, #141d2e, #101725);
+    border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px; display: grid; gap: 14px;
+    box-shadow: 0 20px 50px -32px #000;
+  }
+
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
+
+  .field { display: grid; gap: 6px; min-width: 0; }
+
+  label {
+    font-size: 11.5px; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+  }
+
+  input, select, button { font: inherit; color: inherit; }
+
+  input[type="text"], input[type="url"], input[type="date"], input[type="time"] {
+    width: 100%; background: var(--card-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 11px 12px; min-height: 44px; color: var(--txt);
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.16); }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.8); cursor: pointer; }
+
+  .btn {
+    border: 0; border-radius: 11px; padding: 13px 20px; min-height: 46px;
+    font-weight: 650; cursor: pointer; color: #06111c;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    transition: filter 0.15s, transform 0.06s, opacity 0.15s;
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  }
+
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: default; filter: none; }
+
+  .btn.ghost {
+    background: #16223a; border: 1px solid var(--line); color: var(--txt);
+    font-weight: 550; padding: 10px 16px; min-height: 40px;
+  }
+
+  .btn.ghost:hover { background: #1d2c4a; }
+
+  .btn.small { padding: 8px 14px; min-height: 36px; font-size: 13px; }
+
+  .row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  .hint { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+
+  .err { margin: 0; min-height: 18px; font-size: 13px; color: var(--danger); }
+  .err.ok { color: var(--accent); }
+
+  .edit-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: rgba(124,92,255,0.12); border: 1px solid #3d3570;
+    border-radius: 11px; padding: 9px 14px; font-size: 13px;
+  }
+
+  details.setup summary {
+    cursor: pointer; font-weight: 650; font-size: 15px; list-style: none;
+    display: flex; align-items: center; gap: 8px; user-select: none;
+  }
+
+  details.setup summary::-webkit-details-marker { display: none; }
+
+  details.setup summary::before {
+    content: "▸"; color: var(--accent); display: inline-block;
+    transition: transform 0.15s;
+  }
+
+  details.setup[open] summary::before { transform: rotate(90deg); }
+
+  .steps {
+    margin: 0; padding-left: 20px; display: grid; gap: 10px;
+    font-size: 13.5px; line-height: 1.65; color: var(--txt);
+  }
+
+  .steps code, .hint code {
+    background: #0d1421; border: 1px solid var(--line); border-radius: 6px;
+    padding: 1px 6px; font-size: 12px; color: var(--accent);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+
+  .steps b { color: #fff; }
+
+  .setup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .list-head {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; flex-wrap: wrap;
+  }
+
+  .count {
+    display: inline-block; background: #16223a; border: 1px solid var(--line);
+    border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--muted);
+    margin-left: 6px; vertical-align: middle; font-variant-numeric: tabular-nums;
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+
+  .card {
+    background: linear-gradient(180deg, var(--card), #0f1725);
+    border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+    display: flex; flex-direction: column; gap: 4px;
+    box-shadow: 0 18px 44px -34px #000;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .card.done { border-color: #45233a; }
+
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+  .card h3 { margin: 0; font-size: 16.5px; line-height: 1.3; overflow-wrap: anywhere; letter-spacing: -0.01em; }
+
+  .card-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+
+  .icon {
+    flex: 0 0 auto; background: #1a1220; border: 1px solid #3a2330; color: #ff8b9b;
+    width: 30px; height: 30px; border-radius: 9px; cursor: pointer;
+    display: grid; place-items: center; font-size: 13px; line-height: 1;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .icon:hover { background: #2a1620; }
+
+  .icon.edit { background: #101a2c; border-color: #24374f; color: #8ea0bf; }
+  .icon.edit:hover { background: #17243a; color: var(--accent); }
+
+  .meta { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .status { margin: 0; font-size: 12.5px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .card.done .status { color: var(--danger); }
+
+  .empty {
+    margin: 4px 0 0; padding: 26px 18px; text-align: center; color: var(--muted);
+    border: 1px dashed #26344f; border-radius: 14px; font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Quản trị đếm ngược</h1>
+      <p class="sub">Thêm / sửa ngày giờ · lưu thẳng vào Google Sheets · trang chính tự đồng bộ</p>
+    </div>
+    <div class="head-right">
+      <a class="btn ghost small" href="index.html">← Trang chính</a>
+    </div>
+  </header>
+
+  <details class="panel setup" id="setup">
+    <summary>Hướng dẫn cài đặt Google Sheets (làm 1 lần)</summary>
+    <ol class="steps">
+      <li>Mở <b>sheets.new</b> để tạo Google Sheets mới. Không cần tạo cột — script tự tạo sheet <code>Timers</code> và dòng tiêu đề.</li>
+      <li>Trong Sheet: <b>Tiện ích mở rộng → Apps Script</b>. Xoá code mẫu, dán toàn bộ nội dung <code>Code.gs</code> (bấm nút bên dưới hoặc mở file <code>Code.gs</code> trong thư mục).</li>
+      <li>Muốn đổi mật khẩu quản trị: sửa dòng <code>var ADMIN_KEY = "doimatkhau";</code> trong Code.gs, rồi nhập đúng mật khẩu đó ở ô <b>Mật khẩu quản trị</b> bên dưới.</li>
+      <li>Bấm <b>Triển khai → Triển khai mới</b>, chọn loại <b>Ứng dụng web (Web app)</b>. <b>Thực thi dưới</b>: Tôi (Me). <b>Ai có quyền truy cập</b>: Bất kỳ ai (Anyone). Bấm <b>Triển khai</b>, cấp quyền, rồi sao chép URL kết thúc bằng <code>/exec</code>.</li>
+      <li>Dán URL đó vào ô <b>Link Apps Script</b> bên dưới → bấm <b>Lưu cấu hình</b> → bấm <b>Tải config.js</b> → thay file <code>config.js</code> trong thư mục này, rồi đẩy cả thư mục lên GitHub (GitHub Pages). Xong.</li>
+    </ol>
+    <div class="setup-actions">
+      <button class="btn ghost small" type="button" id="btn-copy-gs">Sao chép Code.gs</button>
+      <button class="btn ghost small" type="button" id="btn-download-gs">Tải Code.gs</button>
+    </div>
+    <p class="err" id="setup-msg" role="status" aria-live="polite"></p>
+  </details>
+
+  <section class="panel" id="config-panel">
+    <h2>Kết nối Google Sheets</h2>
+    <div class="fields">
+      <div class="field">
+        <label for="api-url">Link Apps Script (/exec)</label>
+        <input id="api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="admin-key">Mật khẩu quản trị</label>
+        <input id="admin-key" type="text" placeholder="doimatkhau" spellcheck="false" autocomplete="off">
+      </div>
+    </div>
+    <div class="row-actions">
+      <button class="btn" type="button" id="btn-save-cfg">Lưu cấu hình</button>
+      <button class="btn ghost" type="button" id="btn-download-cfg">Tải config.js</button>
+    </div>
+    <p class="hint" id="cfg-hint"></p>
+    <p class="err" id="cfg-msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <form class="panel" id="timer-form" autocomplete="off">
+    <h2>Thêm / sửa mốc</h2>
+    <div class="edit-banner" id="edit-banner" hidden>
+      <span>Đang sửa mốc</span>
+      <button class="btn ghost small" type="button" id="btn-cancel-edit">Bỏ sửa</button>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label for="t-name">Tên mốc</label>
+        <input id="t-name" type="text" maxlength="80" placeholder="Ví dụ: 72h từ 4:44 17/11">
+      </div>
+      <div class="field">
+        <label for="t-date">Ngày kết thúc (ngày/tháng/năm)</label>
+        <input id="t-date" type="date" required>
+      </div>
+      <div class="field">
+        <label for="t-time">Giờ kết thúc</label>
+        <input id="t-time" type="time" value="00:00">
+      </div>
+    </div>
+    <button class="btn" type="submit" id="btn-submit">Thêm mốc vào Google Sheets</button>
+    <p class="err" id="form-msg" role="status" aria-live="polite"></p>
+  </form>
+
+  <div class="list-head">
+    <h2>Danh sách mốc <span class="count" id="count">0</span></h2>
+    <div class="row-actions">
+      <span class="muted" id="sync-state">Chưa kết nối</span>
+      <button class="btn ghost small" type="button" id="btn-refresh">Làm mới</button>
+    </div>
+  </div>
+
+  <section class="grid" id="list" aria-live="polite"></section>
+  <p class="empty" id="empty">Chưa có mốc nào. Chọn ngày kết thúc rồi bấm Thêm mốc.</p>
+
+</div>
+
+<script src="config.js"></script>
+
+<script type="text/plain" id="gs-source">
+/**
+ * Đếm ngược thời gian — Google Apps Script backend
+ * Dán toàn bộ file này vào Apps Script của Google Sheet rồi Triển khai dạng Ứng dụng web (Web app).
+ * Hướng dẫn từng bước nằm trong admin.html → mục "Hướng dẫn cài đặt".
+ */
+
+var SHEET_NAME = "Timers";
+var ADMIN_KEY = "doimatkhau";   // đổi mật khẩu ở đây, rồi dùng y hệt trong admin.html / config.js
+var MAX_ITEMS = 300;
+var MAX_NAME_LEN = 80;
+
+function doGet(e) {
+  try {
+    var action = (e && e.parameter && e.parameter.action) || "list";
+    if (action !== "list") return json_({ ok: false, error: "Hành động không hợp lệ." });
+    return json_({ ok: true, items: readItems_(getSheet_()) });
+  } catch (err) {
+    return json_({ ok: false, error: String((err && err.message) || err) });
+  }
+}
+
+function doPost(e) {
+  try {
+    var body = null;
+    if (e && e.postData && e.postData.contents) {
+      try { body = JSON.parse(e.postData.contents); } catch (parseErr) { body = null; }
+    }
+    if (!body || typeof body !== "object") {
+      return json_({ ok: false, error: "Dữ liệu gửi không hợp lệ." });
+    }
+
+    var action = String(body.action || "");
+    if (action === "list") return json_({ ok: true, items: readItems_(getSheet_()) });
+    if (action !== "add" && action !== "update" && action !== "delete") {
+      return json_({ ok: false, error: "Hành động không hợp lệ." });
+    }
+    if (ADMIN_KEY && String(body.key || "") !== ADMIN_KEY) {
+      return json_({ ok: false, error: "Sai mật khẩu quản trị." });
+    }
+
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) {
+      return json_({ ok: false, error: "Sheet đang bận, thử lại sau vài giây." });
+    }
+    try {
+      var sh = getSheet_();
+
+      if (action === "add") {
+        var current = readItems_(sh);
+        if (current.length >= MAX_ITEMS) {
+          return json_({ ok: false, error: "Đã đạt giới hạn " + MAX_ITEMS + " mốc." });
+        }
+        var fresh = sanitizeItem_(body.item, true);
+        if (!fresh || !fresh.id) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
+        sh.appendRow([fresh.id, fresh.name, fresh.start, fresh.end, fresh.created]);
+        return json_({ ok: true, items: readItems_(sh) });
+      }
+
+      if (action === "update") {
+        var editId = String(body.id || "").trim();
+        var row = findRow_(sh, editId);
+        if (row < 0) return json_({ ok: false, error: "Không tìm thấy mốc cần sửa." });
+        var updated = sanitizeItem_(body.item, false);
+        if (!updated) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
+        updated.id = editId;
+        sh.getRange(row, 1, 1, 5).setValues([[updated.id, updated.name, updated.start, updated.end, updated.created]]);
+        return json_({ ok: true, items: readItems_(sh) });
+      }
+
+      if (action === "delete") {
+        var delId = String(body.id || "").trim();
+        var delRow = findRow_(sh, delId);
+        if (delRow < 0) return json_({ ok: false, error: "Không tìm thấy mốc cần xoá." });
+        sh.deleteRow(delRow);
+        return json_({ ok: true, items: readItems_(sh) });
+      }
+    } finally {
+      lock.releaseLock();
+    }
+    return json_({ ok: false, error: "Hành động không hợp lệ." });
+  } catch (err) {
+    return json_({ ok: false, error: String((err && err.message) || err) });
+  }
+}
+
+function getSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) sh = ss.insertSheet(SHEET_NAME);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, 5).setValues([["id", "name", "start", "end", "created"]]);
+    sh.getRange(1, 1, 1, 5).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readItems_(sh) {
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var values = sh.getRange(2, 1, last - 1, 5).getValues();
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < values.length; i++) {
+    var r = values[i];
+    var id = String(r[0] == null ? "" : r[0]).trim();
+    var end = toMs_(r[3]);
+    if (!id || !isFinite(end)) continue;
+    if (seen[id]) { id = Utilities.getUuid(); }
+    seen[id] = true;
+    var start = toMs_(r[2]);
+    if (!isFinite(start) || start > end) start = end;
+    var created = toMs_(r[4]);
+    if (!isFinite(created)) created = end;
+    var name = String(r[1] == null ? "" : r[1]).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
+    out.push({ id: id, name: name, start: start, end: end, created: created });
+  }
+  out.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
+  return out;
+}
+
+function sanitizeItem_(raw, makeId) {
+  if (!raw || typeof raw !== "object") return null;
+  var end = toMs_(raw.end);
+  if (!isFinite(end)) return null;
+  var start = toMs_(raw.start);
+  if (!isFinite(start) || start > end) start = end;
+  var created = toMs_(raw.created);
+  if (!isFinite(created)) created = Date.now();
+  var name = String(raw.name == null ? "" : raw.name).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
+  var id = String(raw.id == null ? "" : raw.id).trim().slice(0, 64);
+  if (!id && makeId) id = Utilities.getUuid();
+  return { id: id, name: name, start: start, end: end, created: created };
+}
+
+function findRow_(sh, id) {
+  if (!id) return -1;
+  var last = sh.getLastRow();
+  if (last < 2) return -1;
+  var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i][0] == null ? "" : ids[i][0]).trim() === id) return i + 2;
+  }
+  return -1;
+}
+
+function toMs_(v) {
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === "number") return isFinite(v) ? v : NaN;
+  if (typeof v === "string") {
+    var s = v.trim();
+    if (!s) return NaN;
+    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+    var parsed = Date.parse(s);
+    return isFinite(parsed) ? parsed : NaN;
+  }
+  return NaN;
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var CFG_KEY = "dem-nguoc:admin:cfg";
+  var POLL_MS = 30000;
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+
+  var baseCfg = (window.APP_CONFIG && typeof window.APP_CONFIG === "object") ? window.APP_CONFIG : {};
+
+  var setupEl = $("#setup");
+  var setupMsgEl = $("#setup-msg");
+  var apiInput = $("#api-url");
+  var keyInput = $("#admin-key");
+  var cfgHintEl = $("#cfg-hint");
+  var cfgMsgEl = $("#cfg-msg");
+  var saveCfgBtn = $("#btn-save-cfg");
+  var downloadCfgBtn = $("#btn-download-cfg");
+  var formEl = $("#timer-form");
+  var nameEl = $("#t-name");
+  var dateEl = $("#t-date");
+  var timeEl = $("#t-time");
+  var submitBtn = $("#btn-submit");
+  var editBanner = $("#edit-banner");
+  var cancelEditBtn = $("#btn-cancel-edit");
+  var formMsgEl = $("#form-msg");
+  var listEl = $("#list");
+  var emptyEl = $("#empty");
+  var countEl = $("#count");
+  var syncStateEl = $("#sync-state");
+  var refreshBtn = $("#btn-refresh");
+
+  var cfg = loadCfg();
+  var items = [];
+  var editingId = null;
+  var busy = false;
+
+  /* ------------------------------ helpers ----------------------------- */
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function clock(ts) {
+    var d = new Date(ts);
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+
+  function fmtFull(ts) {
+    var d = new Date(ts);
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) +
+      " · " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+  }
+
+  function human(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    if (d > 0) return d + " ngày " + h + " giờ";
+    if (h > 0) return h + " giờ " + m + " phút";
+    if (m > 0) return m + " phút";
+    return s + " giây";
+  }
+
+  function errText(err) {
+    if (!err) return "Lỗi không rõ";
+    if (err.name === "AbortError") return "quá thời gian chờ (15 giây)";
+    return String(err.message || err);
+  }
+
+  function isHttpUrl(s) {
+    return /^https?:\/\/\S+$/i.test(String(s || "").trim());
+  }
+
+  function apiUrlShapeOk(s) {
+    var v = String(s || "").trim();
+    if (!v) return true;
+    return isHttpUrl(v) && /\/exec(\?|$)/i.test(v);
+  }
+
+  function apiUrlValid() {
+    return isHttpUrl(cfg.apiUrl);
+  }
+
+  function loadCfg() {
+    var saved = null;
+    try { saved = JSON.parse(window.localStorage.getItem(CFG_KEY) || "null"); } catch (e) { saved = null; }
+    saved = (saved && typeof saved === "object") ? saved : {};
+    var api = typeof saved.apiUrl === "string"
+      ? saved.apiUrl.trim()
+      : (typeof baseCfg.API_URL === "string" ? baseCfg.API_URL.trim() : "");
+    var key = typeof saved.adminKey === "string"
+      ? saved.adminKey
+      : (typeof baseCfg.ADMIN_KEY === "string" ? baseCfg.ADMIN_KEY : "");
+    return {
+      apiUrl: api,
+      adminKey: key,
+      fromBrowser: typeof saved.apiUrl === "string"
+    };
+  }
+
+  function flashSetup(msg, ok) {
+    setupMsgEl.textContent = msg || "";
+    setupMsgEl.classList.toggle("ok", !!ok);
+  }
+
+  function flashCfg(msg, ok) {
+    cfgMsgEl.textContent = msg || "";
+    cfgMsgEl.classList.toggle("ok", !!ok);
+  }
+
+  function flashForm(msg, ok) {
+    formMsgEl.textContent = msg || "";
+    formMsgEl.classList.toggle("ok", !!ok);
+  }
+
+  function setSyncState(text, bad) {
+    syncStateEl.textContent = text;
+    syncStateEl.style.color = bad ? "var(--danger)" : (text && text.indexOf("Đã đồng bộ") === 0 ? "var(--accent)" : "");
+  }
+
+  /* ------------------------------ network ----------------------------- */
+
+  function requestJson(url, opts) {
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+    opts = opts || {};
+    opts.cache = "no-store";
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      window.clearTimeout(timer);
+      return data;
+    }, function (err) {
+      window.clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function fetchList(silent) {
+    if (!apiUrlValid()) {
+      setSyncState("Chưa cấu hình link Google Sheets", true);
+      return Promise.resolve(false);
+    }
+    if (!silent) setSyncState("Đang tải…", false);
+    var url = cfg.apiUrl + (cfg.apiUrl.indexOf("?") === -1 ? "?" : "&") + "action=list&t=" + Date.now();
+    return requestJson(url, { method: "GET" }).then(function (data) {
+      if (!data || data.ok !== true || !Array.isArray(data.items)) {
+        throw new Error((data && data.error) ? data.error : "Phản hồi từ Google Sheets không hợp lệ");
+      }
+      items = data.items;
+      render();
+      setSyncState("Đã đồng bộ · " + clock(Date.now()), false);
+      return true;
+    }, function (err) {
+      setSyncState("Lỗi kết nối: " + errText(err), true);
+      return false;
+    });
+  }
+
+  function apiWrite(payload) {
+    if (!apiUrlValid()) return Promise.reject(new Error("Chưa cấu hình link Google Sheets (…/exec)."));
+    return requestJson(cfg.apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    }).then(function (data) {
+      if (!data || typeof data !== "object") throw new Error("Phản hồi từ Google Sheets không hợp lệ");
+      if (data.ok !== true) throw new Error(data.error || "Google Sheets từ chối yêu cầu");
+      if (Array.isArray(data.items)) {
+        items = data.items;
+        render();
+      }
+      return data;
+    });
+  }
+
+  /* ----------------------------- rendering ---------------------------- */
+
+  function render() {
+    items = (Array.isArray(items) ? items.slice() : []).filter(function (it) {
+      return it && isFinite(Number(it.end));
+    }).sort(function (a, b) {
+      return Number(a.end) - Number(b.end) || Number(a.created || 0) - Number(b.created || 0);
+    });
+
+    countEl.textContent = String(items.length);
+    emptyEl.hidden = items.length > 0;
+    if (items.length === 0) {
+      emptyEl.textContent = apiUrlValid()
+        ? "Chưa có mốc nào trên Google Sheets. Chọn ngày kết thúc rồi bấm Thêm mốc."
+        : "Chưa kết nối Google Sheets. Dán link /exec ở mục Kết nối phía trên rồi bấm Lưu cấu hình.";
+    }
+
+    listEl.textContent = "";
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < items.length; i++) frag.appendChild(buildCard(items[i]));
+    listEl.appendChild(frag);
+
+    if (editingId) {
+      var still = false;
+      for (var j = 0; j < items.length; j++) {
+        if (String(items[j].id) === editingId) { still = true; break; }
+      }
+      if (!still) resetForm();
+    }
+  }
+
+  function buildCard(item) {
+    var el = document.createElement("article");
+    el.className = "card";
+    var endTs = Number(item.end);
+    var done = endTs <= Date.now();
+    if (done) el.classList.add("done");
+
+    el.innerHTML =
+      '<div class="card-head">' +
+        '<h3></h3>' +
+        '<div class="card-actions">' +
+          '<button class="icon edit" type="button" title="Sửa mốc" aria-label="Sửa mốc">✎</button>' +
+          '<button class="icon del" type="button" title="Xoá mốc" aria-label="Xoá mốc">✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="meta"></p>' +
+      '<p class="status"></p>';
+
+    $("h3", el).textContent = item.name || "Bộ đếm";
+    $(".meta", el).textContent = "Kết thúc: " + fmtFull(endTs);
+    $(".status", el).textContent = done
+      ? "Đã qua (" + fmtFull(endTs) + ") — trang chính hiện ở trạng thái hoàn tất."
+      : "Còn " + human(endTs - Date.now()) + ".";
+
+    $(".icon.edit", el).addEventListener("click", function () { startEdit(item.id); });
+    $(".icon.del", el).addEventListener("click", function () { removeItem(item.id); });
+
+    return el;
+  }
+
+  /* ------------------------------ actions ----------------------------- */
+
+  function startEdit(id) {
+    var item = null;
+    for (var i = 0; i < items.length; i++) {
+      if (String(items[i].id) === String(id)) { item = items[i]; break; }
+    }
+    if (!item) return;
+
+    editingId = String(item.id);
+    var d = new Date(Number(item.end));
+    nameEl.value = item.name || "";
+    dateEl.value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    timeEl.value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+
+    editBanner.hidden = false;
+    submitBtn.textContent = "Lưu thay đổi";
+    flashForm("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    nameEl.focus();
+  }
+
+  function resetForm() {
+    editingId = null;
+    editBanner.hidden = true;
+    submitBtn.textContent = "Thêm mốc vào Google Sheets";
+    submitBtn.disabled = false;
+    nameEl.value = "";
+    dateEl.value = "";
+    timeEl.value = "00:00";
+  }
+
+  function cancelEdit() {
+    resetForm();
+    flashForm("");
+  }
+
+  function removeItem(id) {
+    var item = null;
+    for (var i = 0; i < items.length; i++) {
+      if (String(items[i].id) === String(id)) { item = items[i]; break; }
+    }
+    if (!item) return;
+    if (!window.confirm('Xoá mốc "' + (item.name || "Bộ đếm") + '" trên Google Sheets?')) return;
+    if (busy) return;
+
+    busy = true;
+    flashForm("");
+    apiWrite({ action: "delete", key: cfg.adminKey, id: String(item.id) }).then(function () {
+      busy = false;
+      if (editingId === String(item.id)) resetForm();
+      flashForm("Đã xoá mốc trên Google Sheets.", true);
+      setSyncState("Đã đồng bộ · " + clock(Date.now()), false);
+    }, function (err) {
+      busy = false;
+      flashForm("Xoá thất bại: " + errText(err), false);
+    });
+  }
+
+  cancelEditBtn.addEventListener("click", cancelEdit);
+
+  formEl.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (busy) return;
+    flashForm("");
+
+    if (!apiUrlValid()) {
+      flashForm("Chưa có link Apps Script. Dán link /exec ở mục “Kết nối Google Sheets” phía trên rồi bấm Lưu cấu hình.", false);
+      return;
+    }
+
+    var name = nameEl.value.trim().slice(0, 80);
+    var dateStr = dateEl.value;
+    var timeStr = timeEl.value || "00:00";
+    if (!dateStr) { flashForm("Chọn ngày kết thúc (ngày/tháng/năm).", false); return; }
+
+    var dp = dateStr.split("-");
+    var tp = timeStr.split(":");
+    if (dp.length !== 3 || tp.length < 2) { flashForm("Ngày hoặc giờ không hợp lệ.", false); return; }
+
+    var y = parseInt(dp[0], 10);
+    var mo = parseInt(dp[1], 10);
+    var da = parseInt(dp[2], 10);
+    var hh = parseInt(tp[0], 10);
+    var mi = parseInt(tp[1], 10);
+    if (!isFinite(y) || !isFinite(mo) || !isFinite(da) || !isFinite(hh) || !isFinite(mi)) {
+      flashForm("Ngày hoặc giờ không hợp lệ.", false); return;
+    }
+
+    var endDate = new Date(y, mo - 1, da, hh, mi, 0, 0);
+    if (!isFinite(endDate.getTime()) ||
+        endDate.getFullYear() !== y || endDate.getMonth() !== mo - 1 || endDate.getDate() !== da ||
+        hh < 0 || hh > 23 || mi < 0 || mi > 59) {
+      flashForm("Ngày giờ không tồn tại. Kiểm tra lại ngày/tháng/năm.", false); return;
+    }
+
+    var end = endDate.getTime();
+    var payload;
+
+    if (editingId) {
+      var editingItem = null;
+      for (var i = 0; i < items.length; i++) {
+        if (String(items[i].id) === editingId) { editingItem = items[i]; break; }
+      }
+      if (!editingItem) {
+        resetForm();
+        flashForm("Mốc đang sửa không còn trên Google Sheets. Thử làm mới rồi chọn lại.", false);
+        return;
+      }
+      payload = {
+        action: "update",
+        key: cfg.adminKey,
+        id: editingId,
+        item: {
+          name: name || "Bộ đếm",
+          start: Number(editingItem.start),
+          end: end,
+          created: Number(editingItem.created) || Date.now()
+        }
+      };
+    } else {
+      var now = Date.now();
+      payload = {
+        action: "add",
+        key: cfg.adminKey,
+        item: {
+          name: name || "Bộ đếm",
+          start: now,
+          end: end,
+          created: now
+        }
+      };
+    }
+
+    busy = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Đang lưu lên Google Sheets…";
+
+    apiWrite(payload).then(function () {
+      var wasEdit = !!editingId;
+      busy = false;
+      resetForm();
+      flashForm(wasEdit ? "Đã cập nhật mốc trên Google Sheets." : "Đã thêm mốc vào Google Sheets.", true);
+      setSyncState("Đã đồng bộ · " + clock(Date.now()), false);
+    }, function (err) {
+      busy = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = editingId ? "Lưu thay đổi" : "Thêm mốc vào Google Sheets";
+      flashForm("Lưu thất bại: " + errText(err), false);
+    });
+  });
+
+  /* ----------------------------- config UI ---------------------------- */
+
+  function fillCfgUi() {
+    apiInput.value = cfg.apiUrl || "";
+    keyInput.value = cfg.adminKey == null ? "" : cfg.adminKey;
+    cfgHintEl.textContent = cfg.fromBrowser
+      ? "Đang dùng cấu hình lưu trên trình duyệt này. Bấm “Tải config.js” và thay file config.js trong thư mục để trang chính dùng cùng link."
+      : "Đang dùng config.js trong thư mục (nếu ô trên trống, hãy làm theo hướng dẫn cài đặt ở trên).";
+    setupEl.open = !apiUrlValid();
+  }
+
+  saveCfgBtn.addEventListener("click", function () {
+    var api = apiInput.value.trim();
+    var key = keyInput.value;
+    if (!apiUrlShapeOk(api)) {
+      flashCfg("Link chưa đúng dạng: phải bắt đầu bằng https:// và kết thúc bằng /exec (link Web app sau khi Triển khai).", false);
+      return;
+    }
+    cfg = { apiUrl: api, adminKey: key, fromBrowser: true };
+    try {
+      window.localStorage.setItem(CFG_KEY, JSON.stringify({ apiUrl: api, adminKey: key }));
+    } catch (e) { /* ignore */ }
+    fillCfgUi();
+    flashCfg(api
+      ? "Đã lưu cấu hình trên trình duyệt này. Bấm “Tải config.js” và thay file config.js trong thư mục để trang chính (index.html) cũng dùng link này."
+      : "Đã xoá link. Admin sẽ không tải được cho tới khi bạn dán link /exec vào lại.", true);
+    items = [];
+    resetForm();
+    render();
+    if (api) fetchList(false);
+    else setSyncState("Chưa cấu hình link Google Sheets", true);
+  });
+
+  function downloadFile(name, content, mime) {
+    var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  downloadCfgBtn.addEventListener("click", function () {
+    var api = apiInput.value.trim();
+    var key = keyInput.value;
+    if (!apiUrlShapeOk(api)) {
+      flashCfg("Link chưa đúng dạng: phải bắt đầu bằng https:// và kết thúc bằng /exec.", false);
+      return;
+    }
+    var content =
+      "// config.js — cấu hình dùng chung cho index.html và admin.html\n" +
+      "// API_URL: link Ứng dụng web (Web app) của Google Apps Script, kết thúc bằng /exec.\n" +
+      "// ADMIN_KEY: mật khẩu quản trị, phải trùng với ADMIN_KEY trong Code.gs.\n" +
+      "window.APP_CONFIG = {\n" +
+      "  API_URL: " + JSON.stringify(api) + ",\n" +
+      "  ADMIN_KEY: " + JSON.stringify(key) + "\n" +
+      "};\n";
+    downloadFile("config.js", content, "text/javascript;charset=utf-8");
+    flashCfg(api
+      ? "Đã tải config.js — thay file config.js trong thư mục rồi đẩy cả thư mục lên GitHub."
+      : "Đã tải config.js (chưa có link). Dán link /exec rồi tải lại nếu cần.", true);
+  });
+
+  /* --------------------------- Code.gs helpers ------------------------ */
+
+  function gsSource() {
+    var el = document.getElementById("gs-source");
+    if (!el) return "";
+    return el.textContent.replace(/^\r?\n/, "").replace(/\s+$/, "\n");
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  $("#btn-copy-gs").addEventListener("click", function () {
+    var text = gsSource();
+    function done(ok) {
+      flashSetup(ok
+        ? "Đã sao chép Code.gs vào bộ nhớ tạm — dán vào Apps Script."
+        : "Không sao chép tự động được. Bấm “Tải Code.gs” rồi mở file để copy.", ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+    } else {
+      done(fallbackCopy(text));
+    }
+  });
+
+  $("#btn-download-gs").addEventListener("click", function () {
+    downloadFile("Code.gs", gsSource(), "text/plain;charset=utf-8");
+    flashSetup("Đã tải Code.gs — dán toàn bộ file vào Apps Script của Google Sheet.", true);
+  });
+
+  /* -------------------------------- boot ------------------------------ */
+
+  refreshBtn.addEventListener("click", function () { fetchList(false); });
+
+  fillCfgUi();
+  render();
+  if (apiUrlValid()) fetchList(false);
+
+  window.setInterval(function () {
+    if (apiUrlValid()) fetchList(true);
+  }, POLL_MS);
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && apiUrlValid()) fetchList(true);
+  });
+})();
+</script>
+</body>
+</html>

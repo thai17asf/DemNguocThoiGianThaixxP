@@ -130,6 +130,8 @@
 
   .btn.small { padding: 8px 14px; min-height: 36px; font-size: 13px; }
 
+  a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
   .err { margin: 0; min-height: 18px; font-size: 13px; color: var(--danger); }
   .err.ok { color: var(--accent); }
 
@@ -300,8 +302,9 @@
   <p class="tz-note" data-i18n="hint.tz">Giờ và ngày tính theo thiết bị của bạn — mở bằng máy nào thì theo múi giờ máy đó.</p>
 
   <footer>
+    <a class="btn ghost" id="link-admin" href="admin.html" hidden data-i18n="io.admin">Quản trị</a>
     <button class="btn ghost" type="button" id="btn-export" data-i18n="io.export">Xuất dữ liệu</button>
-    <span class="btn ghost file-btn">
+    <span class="btn ghost file-btn" id="import-wrap">
       <span data-i18n="io.import">Nhập dữ liệu</span>
       <input type="file" id="file-import" accept="application/json,.json">
     </span>
@@ -309,6 +312,8 @@
   </footer>
 
 </div>
+
+<script src="config.js"></script>
 
 <script>
 (function () {
@@ -319,10 +324,18 @@
   var LANG_KEY = "dem-nguoc:lang";
   var TICK_MS = 250;
 
+  var CFG = (window.APP_CONFIG && typeof window.APP_CONFIG === "object") ? window.APP_CONFIG : {};
+  var API_URL = typeof CFG.API_URL === "string" ? CFG.API_URL.trim() : "";
+  var REMOTE = /^https?:\/\//i.test(API_URL);
+  var REMOTE_POLL_MS = 30000;
+  var remoteBusy = false;
+  var remoteSig = "";
+
   var I18N = {
     vi: {
       "app.title": "Đếm ngược thời gian",
       "app.sub": "Nhiều mốc cùng lúc · lưu trên máy bạn",
+      "app.subRemote": "Nhiều mốc cùng lúc · đồng bộ từ Google Sheets",
       "form.name": "Tên mốc",
       "form.namePh": "Ví dụ: 72h từ 4:44 17/11",
       "form.mode": "Cách tính",
@@ -343,15 +356,21 @@
       "chip.72": "+72 giờ",
       "chip.168": "+7 ngày",
       "empty": "Chưa có bộ đếm nào. Thêm cái đầu tiên đi.",
+      "empty.remote": "Chưa có mốc nào. Vào trang Quản trị để thêm ngày giờ.",
       "hint.tz": "Giờ và ngày tính theo thiết bị của bạn — mở bằng máy nào thì theo múi giờ máy đó.",
       "tz.your": "Múi giờ của bạn",
       "io.export": "Xuất dữ liệu",
       "io.import": "Nhập dữ liệu",
+      "io.admin": "Quản trị",
       "state.default": "Dữ liệu nằm trên máy này, không nằm trên mạng",
       "state.saved": "Đã lưu trên trình duyệt này",
       "state.sync": "Đã đồng bộ từ tab khác",
       "state.corrupt": "Dữ liệu cũ bị hỏng, đã bỏ qua",
       "state.fail": "Không lưu được (chế độ riêng tư hoặc hết dung lượng)",
+      "state.remoteDefault": "Dữ liệu đồng bộ từ Google Sheets",
+      "state.synced": "Đã đồng bộ · {time}",
+      "state.remoteFail": "Không kết nối được Google Sheets — đang hiện bản lưu trên máy",
+      "state.remoteSlow": "Google Sheets phản hồi chậm…",
       "err.hours": "Số giờ phải lớn hơn 0.",
       "err.hoursBig": "Số giờ quá lớn (tối đa 50 năm).",
       "err.start": "Mốc bắt đầu không hợp lệ.",
@@ -377,6 +396,7 @@
     en: {
       "app.title": "Countdown Timer",
       "app.sub": "Multiple timers at once · saved on your device",
+      "app.subRemote": "Multiple timers at once · synced from Google Sheets",
       "form.name": "Timer name",
       "form.namePh": "e.g. 72h from 4:44 Nov 17",
       "form.mode": "Mode",
@@ -397,15 +417,21 @@
       "chip.72": "+72 hours",
       "chip.168": "+7 days",
       "empty": "No timers yet. Add the first one.",
+      "empty.remote": "No timers yet. Open the Admin page to add a date and time.",
       "hint.tz": "Times follow your device — open it on any machine and it uses that machine's time zone.",
       "tz.your": "Your time zone",
       "io.export": "Export data",
       "io.import": "Import data",
+      "io.admin": "Admin",
       "state.default": "Data lives on this device, not online",
       "state.saved": "Saved in this browser",
       "state.sync": "Synced from another tab",
       "state.corrupt": "Old data was corrupt, skipped",
       "state.fail": "Could not save (private mode or storage full)",
+      "state.remoteDefault": "Synced from Google Sheets",
+      "state.synced": "Synced · {time}",
+      "state.remoteFail": "Can't reach Google Sheets — showing the local cache",
+      "state.remoteSlow": "Google Sheets is slow to respond…",
       "err.hours": "Hours must be greater than 0.",
       "err.hoursBig": "Too many hours (50 year max).",
       "err.start": "Invalid start time.",
@@ -447,6 +473,9 @@
   var clockTzEl = $("#clock-tz");
   var lblStartEl = $("#lbl-start");
   var lblEndEl = $("#lbl-end");
+  var linkAdminEl = $("#link-admin");
+  var importWrapEl = $("#import-wrap");
+  var subEl = $(".sub");
 
   var refs = new Map();
   var lang = "vi";
@@ -616,7 +645,7 @@
     window.clearTimeout(stateTimer);
     if (bad) return;
     stateTimer = window.setTimeout(function () {
-      saveStateEl.textContent = t("state.default");
+      saveStateEl.textContent = t(REMOTE ? "state.remoteDefault" : "state.default");
       saveStateEl.style.color = "";
     }, 2400);
   }
@@ -642,6 +671,54 @@
     }
 
     return list;
+  }
+
+  /* --------------------------- remote sync --------------------------- */
+
+  function fmtClock(ts) {
+    var d = new Date(ts);
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+
+  function syncRemoteUi() {
+    formEl.hidden = REMOTE;
+    $("#btn-export").hidden = REMOTE;
+    importWrapEl.hidden = REMOTE;
+    linkAdminEl.hidden = !REMOTE;
+    if (subEl) subEl.textContent = t(REMOTE ? "app.subRemote" : "app.sub");
+  }
+
+  function fetchRemote() {
+    if (!REMOTE || remoteBusy) return;
+    remoteBusy = true;
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var guard = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+    var url = API_URL + (API_URL.indexOf("?") === -1 ? "?" : "&") + "action=list&t=" + Date.now();
+
+    fetch(url, { method: "GET", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || data.ok !== true || !Array.isArray(data.items)) throw new Error("bad payload");
+        var next = normalizeList(data.items);
+        var sig = JSON.stringify(next);
+        if (sig !== remoteSig) {
+          remoteSig = sig;
+          timers = next;
+          writeJSON(KEY, timers);   // cache the synced list so offline opens still show something
+          render();
+        }
+        remoteBusy = false;
+        window.clearTimeout(guard);
+        setSaveState(t("state.synced", { time: fmtClock(Date.now()) }));
+      })
+      .catch(function (err) {
+        remoteBusy = false;
+        window.clearTimeout(guard);
+        setSaveState(t(err && err.name === "AbortError" ? "state.remoteSlow" : "state.remoteFail"), true);
+      });
   }
 
   /* ----------------------------- rendering ---------------------------- */
@@ -691,6 +768,11 @@
     delBtn.setAttribute("aria-label", t("del.title"));
     delBtn.addEventListener("click", function () { removeItem(item.id); });
 
+    if (REMOTE) {
+      editBtn.hidden = true;
+      delBtn.hidden = true;
+    }
+
     refs.set(item.id, {
       el: el,
       d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
@@ -711,7 +793,7 @@
     listEl.appendChild(frag);
 
     emptyEl.hidden = timers.length > 0;
-    if (timers.length === 0) emptyEl.textContent = t("empty");
+    if (timers.length === 0) emptyEl.textContent = t(REMOTE ? "empty.remote" : "empty");
 
     tick();
   }
@@ -774,6 +856,7 @@
   /* ------------------------------ actions ----------------------------- */
 
   function startEdit(id) {
+    if (REMOTE) return;
     var item = null;
     for (var i = 0; i < timers.length; i++) if (timers[i].id === id) item = timers[i];
     if (!item) return;
@@ -804,6 +887,7 @@
   }
 
   function removeItem(id) {
+    if (REMOTE) return;
     var item = null;
     for (var i = 0; i < timers.length; i++) if (timers[i].id === id) item = timers[i];
     if (!item) return;
@@ -971,7 +1055,8 @@
 
     if (!editingId) submitBtn.textContent = t("form.submit");
     saveStateEl.style.color = "";
-    saveStateEl.textContent = t("state.default");
+    saveStateEl.textContent = t(REMOTE ? "state.remoteDefault" : "state.default");
+    syncRemoteUi();
 
     render();
   }
@@ -1006,7 +1091,10 @@
   });
 
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) tick();
+    if (!document.hidden) {
+      tick();
+      if (REMOTE) fetchRemote();
+    }
   });
 
   lang = detectLang();
@@ -1018,6 +1106,12 @@
 
   applyLang();
   window.setInterval(tick, TICK_MS);
+
+  if (REMOTE) {
+    fetchRemote();
+    window.setInterval(fetchRemote, REMOTE_POLL_MS);
+    window.addEventListener("online", fetchRemote);
+  }
 })();
 </script>
 </body>
