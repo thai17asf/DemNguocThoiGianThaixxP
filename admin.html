@@ -684,6 +684,7 @@
       "ok.deleted": "Đã xoá.",
       "meta.ends": "Kết thúc:",
       "meta.priceUp": "Giá sẽ tăng",
+      "group.created": "Ngày tạo",
       "unit.days": "ngày",
       "unit.hours": "giờ",
       "unit.mins": "phút",
@@ -771,6 +772,7 @@
       "ok.deleted": "Deleted.",
       "meta.ends": "Ends:",
       "meta.priceUp": "Price will increase",
+      "group.created": "Created",
       "unit.days": "days",
       "unit.hours": "hours",
       "unit.mins": "mins",
@@ -1863,15 +1865,17 @@
     var groups = [];
     var byDate = {};
     for (var i = 0; i < timers.length; i++) {
-      var key = dateKey(timers[i].end);
+      var key = dateKey(timers[i].created);
       var group = byDate[key];
       if (!group) {
-        group = { key: key, items: [] };
+        group = { key: key, ts: timers[i].created, items: [] };
         byDate[key] = group;
         groups.push(group);
       }
+      if (timers[i].created < group.ts) group.ts = timers[i].created;
       group.items.push(timers[i]);
     }
+    groups.sort(function (a, b) { return a.ts - b.ts || a.key.localeCompare(b.key); });
     for (var g = 0; g < groups.length; g++) {
       var grp = groups[g];
       var section = document.createElement("div");
@@ -1881,7 +1885,7 @@
       var heading = document.createElement("h2");
       heading.className = "date-heading";
       var label = document.createElement("span");
-      label.textContent = fmtWeekday(grp.items[0].end);
+      label.textContent = t("group.created") + " · " + fmtWeekday(grp.ts);
       var count = document.createElement("span");
       count.className = "date-count";
       count.textContent = String(grp.items.length);
