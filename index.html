@@ -148,31 +148,34 @@
     box-shadow: 0 26px 60px -34px rgba(255, 59, 78, 0.3);
   }
 
+  .card-top { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 2px; }
+
   .shot {
-    position: relative; display: block; margin: -3px -3px 13px;
-    border-radius: 13px; overflow: hidden; text-decoration: none;
+    flex: 0 0 56px; width: 56px; height: 56px;
+    display: block; border-radius: 12px; overflow: hidden; text-decoration: none;
     background: radial-gradient(circle at 50% 42%, #1e1e28 0%, #0c0c11 74%);
     border: 1px solid var(--line);
-    aspect-ratio: 5 / 4;
   }
   .shot.noimg { display: none; }
-  .shot img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform 0.35s; }
-  .card.has-item:hover .shot img { transform: scale(1.045); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s; }
+  .card.has-item:hover .shot img { transform: scale(1.06); }
 
   .price {
-    position: absolute; top: 10px; right: 10px;
+    position: static; flex: 0 0 auto;
     display: inline-flex; align-items: center; gap: 4px;
-    font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
-    padding: 5px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
+    padding: 4px 9px; border-radius: 999px;
     background: rgba(8, 8, 11, 0.84); border: 1px solid rgba(87, 230, 165, 0.45);
     color: var(--ok); backdrop-filter: blur(4px);
   }
-  .price.inline { position: static; flex: 0 0 auto; }
   .price.free { color: var(--ok); }
   .price.off { color: #ffb3ba; border-color: rgba(255, 93, 115, 0.45); }
 
-  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .card h3 { margin: 0; font-size: 16.5px; line-height: 1.3; overflow-wrap: anywhere; letter-spacing: -0.01em; }
+  .card-head {
+    flex: 1 1 auto; min-width: 0;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px;
+  }
+  .card h3 { margin: 0; font-size: 16.5px; line-height: 1.3; overflow-wrap: anywhere; letter-spacing: -0.01em; min-width: 0; }
 
   .meta { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .meta.site-meta { margin-top: 3px; color: #b3b3c6; }
@@ -949,6 +952,9 @@
     var hasItem = !!item.assetId;
     if (hasItem) el.classList.add("has-item");
 
+    var top = document.createElement("div");
+    top.className = "card-top";
+
     if (hasItem && item.image) {
       var shot = document.createElement(item.link ? "a" : "div");
       shot.className = "shot";
@@ -968,12 +974,7 @@
         shot.classList.add("noimg");
       });
       shot.appendChild(img);
-      var pl = priceLabel(item);
-      var chip = document.createElement("span");
-      chip.className = "price" + pl.cls;
-      chip.textContent = pl.text;
-      shot.appendChild(chip);
-      el.appendChild(shot);
+      top.appendChild(shot);
     }
 
     var head = document.createElement("div");
@@ -981,14 +982,15 @@
     var h3 = document.createElement("h3");
     h3.textContent = item.name;
     head.appendChild(h3);
-    if (hasItem && !item.image) {
-      var pl2 = priceLabel(item);
-      var chip2 = document.createElement("span");
-      chip2.className = "price inline" + pl2.cls;
-      chip2.textContent = pl2.text;
-      head.appendChild(chip2);
+    if (hasItem) {
+      var pl = priceLabel(item);
+      var chip = document.createElement("span");
+      chip.className = "price" + pl.cls;
+      chip.textContent = pl.text;
+      head.appendChild(chip);
     }
-    el.appendChild(head);
+    top.appendChild(head);
+    el.appendChild(top);
 
     var meta = document.createElement("p");
     meta.className = "meta";
