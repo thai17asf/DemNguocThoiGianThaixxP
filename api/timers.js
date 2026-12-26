@@ -191,6 +191,10 @@ async function mutate(body) {
     payload.item = body.item;
   }
   if (body.action === "delete") payload.id = body.id;
+  if (body.action === "archive") {
+    payload.ids = Array.isArray(body.ids) ? body.ids : [];
+    payload.archived = body.archived ? 1 : 0;
+  }
   if (body.action === "settings") payload.timezone = String(body.timezone || "").trim();
 
   const data = await fetchJson(APPS_SCRIPT_URL, {
@@ -260,7 +264,7 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    if (action !== "list" && action !== "add" && action !== "update" && action !== "delete" && action !== "settings") {
+    if (action !== "list" && action !== "add" && action !== "update" && action !== "delete" && action !== "settings" && action !== "archive") {
       send(res, 400, { ok: false, code: "bad_request", error: "Hành động không hợp lệ." });
       return;
     }
@@ -291,6 +295,21 @@ module.exports = async function handler(req, res) {
         return;
       }
       body.timezone = tz;
+    }
+    if (action === "archive") {
+      const rawIds = Array.isArray(body.ids) ? body.ids : (body.id ? [body.id] : []);
+      const ids = [];
+      for (const rawId of rawIds) {
+        const id = String(rawId == null ? "" : rawId).trim().slice(0, 64);
+        if (id && !ids.includes(id)) ids.push(id);
+        if (ids.length >= 300) break;
+      }
+      if (!ids.length) {
+        send(res, 400, { ok: false, code: "bad_request", error: "Thiếu mã mốc cần lưu trữ." });
+        return;
+      }
+      body.ids = ids;
+      body.archived = body.archived ? 1 : 0;
     }
 
     const out = await mutate(body);

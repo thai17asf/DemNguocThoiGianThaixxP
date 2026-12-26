@@ -928,6 +928,12 @@
     return s.slice(0, 120);
   }
 
+  function cleanArchived(v) {
+    if (v === true || v === 1) return 1;
+    var s = String(v == null ? "" : v).trim().toLowerCase();
+    return (s === "1" || s === "true") ? 1 : 0;
+  }
+
   function cleanRobloxLink(v) {
     var s = String(v == null ? "" : v).trim();
     return /^https:\/\/(www\.)?roblox\.com\/[^\s"'<>]*$/i.test(s) ? s : "";
@@ -954,7 +960,8 @@
       link: link,
       image: safeImgUrl(raw.image),
       price: cleanPrice(raw.price),
-      priceNote: cleanPriceNote(raw.priceNote)
+      priceNote: cleanPriceNote(raw.priceNote),
+      archived: cleanArchived(raw.archived)
     };
   }
 
@@ -964,7 +971,7 @@
     var seen = new Set();
     for (var i = 0; i < arr.length; i++) {
       var item = normalize(arr[i]);
-      if (!item) continue;
+      if (!item || item.archived) continue;
       if (seen.has(item.id)) item.id = uid();
       seen.add(item.id);
       out.push(item);

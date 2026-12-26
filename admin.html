@@ -134,6 +134,7 @@
   }
 
   .btn.ghost:hover { background: #1d2c4a; }
+  .btn.ghost.active { border-color: var(--accent); color: var(--txt); }
 
   .btn.small { padding: 8px 14px; min-height: 36px; font-size: 13px; }
 
@@ -162,6 +163,10 @@
     flex: 0 0 auto; padding: 2px 9px; border-radius: 999px;
     background: #16161e; border: 1px solid var(--line); color: var(--muted);
     font-size: 11px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums;
+  }
+  .date-heading .date-action {
+    flex: 0 0 auto; padding: 6px 11px; min-height: 30px; font-size: 11.5px;
+    letter-spacing: 0; text-transform: none;
   }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
@@ -519,6 +524,7 @@
   <div class="list-head">
     <span class="muted" id="sync-state"></span>
     <div class="right">
+      <button class="btn ghost small" type="button" id="btn-archive-toggle">Kho lưu trữ</button>
       <button class="btn ghost small" type="button" id="btn-refresh" data-i18n="admin.refresh">Làm mới</button>
     </div>
   </div>
@@ -619,6 +625,13 @@
       "admin.title": "Quản trị đếm ngược",
       "admin.sub": "Thêm / sửa mốc ngày giờ",
       "admin.refresh": "Làm mới",
+      "admin.archiveCount": "Kho lưu trữ ({n})",
+      "admin.activeCount": "Bộ đếm mới ({n})",
+      "group.archive": "Lưu trữ vào kho",
+      "group.restore": "Khôi phục khỏi kho",
+      "empty.archive": "Kho lưu trữ đang trống.",
+      "ok.archived": "Đã lưu trữ cả ngày vào kho.",
+      "ok.restored": "Đã khôi phục cả ngày khỏi kho.",
       "admin.sync": "Đang đồng bộ…",
       "admin.synced": "Đã đồng bộ · {time}",
       "gate.title": "Quản trị đếm ngược",
@@ -707,6 +720,13 @@
       "admin.title": "Countdown Admin",
       "admin.sub": "Add / edit date and time milestones",
       "admin.refresh": "Refresh",
+      "admin.archiveCount": "Archive ({n})",
+      "admin.activeCount": "Active ({n})",
+      "group.archive": "Archive day",
+      "group.restore": "Restore day",
+      "empty.archive": "Archive is empty.",
+      "ok.archived": "Archived the whole day.",
+      "ok.restored": "Restored the whole day.",
       "admin.sync": "Syncing…",
       "admin.synced": "Synced · {time}",
       "gate.title": "Countdown Admin",
@@ -814,6 +834,7 @@
   var editBanner = $("#edit-banner");
   var syncStateEl = $("#sync-state");
   var refreshBtn = $("#btn-refresh");
+  var archiveToggleBtn = $("#btn-archive-toggle");
   var clockTimeEl = $("#clock-time");
   var clockDateEl = $("#clock-date");
   var clockTzEl = $("#clock-tz");
@@ -846,6 +867,8 @@
   var tzRowRefs = [];
   var tzLastRefresh = 0;
   var editingId = null;
+  var archiveMode = false;
+  var archiveBusy = false;
   var timers = [];
   var adminPass = "";
   var unlocked = false;
@@ -1287,6 +1310,12 @@
     return Math.round(n);
   }
 
+  function cleanArchived(v) {
+    if (v === true || v === 1) return 1;
+    var s = String(v == null ? "" : v).trim().toLowerCase();
+    return (s === "1" || s === "true") ? 1 : 0;
+  }
+
   function cleanPriceNote(v) {
     var s = String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
     return s.slice(0, 120);
@@ -1332,7 +1361,8 @@
       link: link,
       image: safeImgUrl(raw.image),
       price: cleanPrice(raw.price),
-      priceNote: cleanPriceNote(raw.priceNote)
+      priceNote: cleanPriceNote(raw.priceNote),
+      archived: cleanArchived(raw.archived)
     };
   }
 
@@ -1854,26 +1884,75 @@
     return el;
   }
 
+  function updateArchiveToggle() {
+    if (!archiveToggleBtn) return;
+    var archived = 0;
+    for (var i = 0; i < timers.length; i++) if (timers[i].archived) archived++;
+    if (archiveMode) {
+      archiveToggleBtn.textContent = t("admin.activeCount", { n: timers.length - archived });
+      archiveToggleBtn.classList.add("active");
+    } else {
+      archiveToggleBtn.textContent = t("admin.archiveCount", { n: archived });
+      archiveToggleBtn.classList.remove("active");
+    }
+  }
+
+  function setArchiveButtonsDisabled(disabled) {
+    var btns = listEl.querySelectorAll(".date-action");
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = !!disabled;
+  }
+
+  function setGroupArchived(grp, archived) {
+    if (archiveBusy) return;
+    archiveBusy = true;
+    setArchiveButtonsDisabled(true);
+    var ids = [];
+    for (var i = 0; i < grp.items.length; i++) ids.push(grp.items[i].id);
+    apiPost({ action: "archive", ids: ids, archived: archived ? 1 : 0 }).then(function (res) {
+      archiveBusy = false;
+      applyServerSettings(res.settings);
+      timers = res.items;
+      render();
+      flash(t(archived ? "ok.archived" : "ok.restored"), true);
+      setSync(t("admin.synced", { time: fmtClock(Date.now()) }));
+    }, function (err) {
+      archiveBusy = false;
+      setArchiveButtonsDisabled(false);
+      if (err && err.code === "bad_password") {
+        lockAgain(t("gate.expired"));
+        return;
+      }
+      flash(errorText(err, "err.save"));
+    });
+  }
+
   function render() {
     if (!unlocked) return;
     timers.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
 
     listEl.textContent = "";
     refs.clear();
+    updateArchiveToggle();
+
+    var visible = [];
+    for (var v = 0; v < timers.length; v++) {
+      if (!!timers[v].archived === archiveMode) visible.push(timers[v]);
+    }
 
     var frag = document.createDocumentFragment();
     var groups = [];
     var byDate = {};
-    for (var i = 0; i < timers.length; i++) {
-      var key = dateKey(timers[i].created);
+    for (var i = 0; i < visible.length; i++) {
+      var item = visible[i];
+      var key = dateKey(item.created);
       var group = byDate[key];
       if (!group) {
-        group = { key: key, ts: timers[i].created, items: [] };
+        group = { key: key, ts: item.created, items: [] };
         byDate[key] = group;
         groups.push(group);
       }
-      if (timers[i].created < group.ts) group.ts = timers[i].created;
-      group.items.push(timers[i]);
+      if (item.created < group.ts) group.ts = item.created;
+      group.items.push(item);
     }
     groups.sort(function (a, b) { return a.ts - b.ts || a.key.localeCompare(b.key); });
     for (var g = 0; g < groups.length; g++) {
@@ -1889,8 +1968,16 @@
       var count = document.createElement("span");
       count.className = "date-count";
       count.textContent = String(grp.items.length);
+      var actionBtn = document.createElement("button");
+      actionBtn.type = "button";
+      actionBtn.className = "btn ghost small date-action";
+      actionBtn.textContent = t(archiveMode ? "group.restore" : "group.archive");
+      actionBtn.addEventListener("click", (function (groupRef) {
+        return function () { setGroupArchived(groupRef, !archiveMode); };
+      })(grp));
       heading.appendChild(label);
       heading.appendChild(count);
+      heading.appendChild(actionBtn);
       section.appendChild(heading);
 
       var grid = document.createElement("div");
@@ -1901,8 +1988,8 @@
     }
     listEl.appendChild(frag);
 
-    emptyEl.hidden = timers.length > 0;
-    if (timers.length === 0) emptyEl.textContent = t("empty");
+    emptyEl.hidden = visible.length > 0;
+    if (visible.length === 0) emptyEl.textContent = t(archiveMode ? "empty.archive" : "empty");
     tick();
   }
 
@@ -2113,7 +2200,8 @@
       link: meta ? meta.link : "",
       image: meta ? meta.imageUrl : "",
       price: meta ? meta.price : null,
-      priceNote: cleanPriceNote(priceNoteEl.value)
+      priceNote: cleanPriceNote(priceNoteEl.value),
+      archived: existing && existing.archived ? 1 : 0
     };
     var payload = isEdit
       ? { action: "update", id: editId, item: item }
@@ -2130,6 +2218,8 @@
         editingId = null;
         editBanner.hidden = true;
         submitBtn.textContent = t("form.submit");
+      } else if (archiveMode) {
+        archiveMode = false;
       }
       nameEl.value = "";
       priceNoteEl.value = "";
@@ -2154,6 +2244,12 @@
   });
 
   refreshBtn.addEventListener("click", function () { fetchList(false); });
+  if (archiveToggleBtn) {
+    archiveToggleBtn.addEventListener("click", function () {
+      archiveMode = !archiveMode;
+      render();
+    });
+  }
 
   if (siteFormEl) {
     siteFormEl.addEventListener("submit", function (ev) {

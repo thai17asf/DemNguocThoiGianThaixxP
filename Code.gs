@@ -4,14 +4,14 @@
  * Hướng dẫn từng bước nằm trong admin.html → mục "Hướng dẫn cài đặt".
  *
  * Cột trong sheet "Timers":
- *   A id | B name | C start | D end | E created | F assetId | G link | H image | I price | J priceNote
+ *   A id | B name | C start | D end | E created | F assetId | G link | H image | I price | J priceNote | K archived
  * Sheet cũ 5 cột vẫn đọc được — thiếu cột nào thì tự thêm tiêu đề cột đó.
  */
 
 var SHEET_NAME = "Timers";
 var SETTINGS_SHEET = "Settings";
 var ADMIN_KEY = "doimatkhau";   // đổi mật khẩu ở đây, rồi dùng y hệt trong admin.html / config.js
-var SHEET_HEADERS = ["id", "name", "start", "end", "created", "assetId", "link", "image", "price", "priceNote"];
+var SHEET_HEADERS = ["id", "name", "start", "end", "created", "assetId", "link", "image", "price", "priceNote", "archived"];
 var MAX_ITEMS = 300;
 var MAX_NAME_LEN = 80;
 var MAX_TZ_LEN = 64;
@@ -54,7 +54,7 @@ function doPost(e) {
     if (action === "list") {
       return json_({ ok: true, items: readItems_(getSheet_()), settings: readSettings_() });
     }
-    if (action !== "add" && action !== "update" && action !== "delete" && action !== "settings") {
+    if (action !== "add" && action !== "update" && action !== "delete" && action !== "settings" && action !== "archive") {
       return json_({ ok: false, error: "Hành động không hợp lệ." });
     }
     if (ADMIN_KEY && String(body.key || "") !== ADMIN_KEY) {
@@ -72,6 +72,37 @@ function doPost(e) {
         var tz = sanitizeTz_(body.timezone);
         if (tz === null) return json_({ ok: false, error: "Múi giờ không hợp lệ." });
         writeSetting_("timezone", tz);
+        return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
+      }
+
+      if (action === "archive") {
+        var ids = Array.isArray(body.ids) ? body.ids : (body.id ? [body.id] : []);
+        var wantArchived = cleanArchived_(body.archived);
+        var lastRow = sh.getLastRow();
+        if (lastRow >= 2 && ids.length) {
+          var idSet = {};
+          var idCount = 0;
+          for (var k = 0; k < ids.length && idCount < MAX_ITEMS; k++) {
+            var sid = String(ids[k] == null ? "" : ids[k]).trim();
+            if (!sid || idSet[sid]) continue;
+            idSet[sid] = true;
+            idCount++;
+          }
+          if (idCount > 0) {
+            var archivedCol = SHEET_HEADERS.indexOf("archived") + 1;
+            var idColumn = sh.getRange(2, 1, lastRow - 1, 1).getValues();
+            var archivedValues = sh.getRange(2, archivedCol, lastRow - 1, 1).getValues();
+            var changed = false;
+            for (var m = 0; m < idColumn.length; m++) {
+              var rid = String(idColumn[m][0] == null ? "" : idColumn[m][0]).trim();
+              if (idSet[rid]) {
+                archivedValues[m][0] = wantArchived;
+                changed = true;
+              }
+            }
+            if (changed) sh.getRange(2, archivedCol, lastRow - 1, 1).setValues(archivedValues);
+          }
+        }
         return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
 
@@ -93,6 +124,15 @@ function doPost(e) {
         var updated = sanitizeItem_(body.item, false);
         if (!updated) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
         updated.id = editId;
+        if (body.item.archived == null) {
+          var existingItems = readItems_(sh);
+          for (var u = 0; u < existingItems.length; u++) {
+            if (existingItems[u].id === editId) {
+              updated.archived = existingItems[u].archived;
+              break;
+            }
+          }
+        }
         sh.getRange(row, 1, 1, SHEET_HEADERS.length).setValues([itemRow_(updated)]);
         return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
@@ -146,7 +186,8 @@ function itemRow_(item) {
     item.id, item.name, item.start, item.end, item.created,
     item.assetId || "", item.link || "", item.image || "",
     item.price == null ? "" : item.price,
-    item.priceNote || ""
+    item.priceNote || "",
+    item.archived ? 1 : 0
   ];
 }
 
@@ -168,11 +209,11 @@ function readItems_(sh) {
     var created = toMs_(r[4]);
     if (!isFinite(created)) created = end;
     var name = String(r[1] == null ? "" : r[1]).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
-    var extra = cleanExtras_({ assetId: r[5], link: r[6], image: r[7], price: r[8], priceNote: r[9] });
+    var extra = cleanExtras_({ assetId: r[5], link: r[6], image: r[7], price: r[8], priceNote: r[9], archived: r[10] });
     out.push({
       id: id, name: name, start: start, end: end, created: created,
       assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price,
-      priceNote: extra.priceNote
+      priceNote: extra.priceNote, archived: extra.archived
     });
   }
   out.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
@@ -209,6 +250,12 @@ function cleanPriceNote_(v) {
   return String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_PRICE_NOTE_LEN);
 }
 
+function cleanArchived_(v) {
+  if (v === true || v === 1) return 1;
+  var s = String(v == null ? "" : v).trim().toLowerCase();
+  return (s === "1" || s === "true") ? 1 : 0;
+}
+
 function cleanExtras_(raw) {
   var assetId = cleanAssetId_(raw.assetId);
   var link = cleanLink_(raw.link);
@@ -218,7 +265,8 @@ function cleanExtras_(raw) {
     link: link,
     image: cleanImage_(raw.image),
     price: cleanPrice_(raw.price),
-    priceNote: cleanPriceNote_(raw.priceNote)
+    priceNote: cleanPriceNote_(raw.priceNote),
+    archived: cleanArchived_(raw.archived)
   };
 }
 
@@ -237,7 +285,7 @@ function sanitizeItem_(raw, makeId) {
   return {
     id: id, name: name, start: start, end: end, created: created,
     assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price,
-    priceNote: extra.priceNote
+    priceNote: extra.priceNote, archived: extra.archived
   };
 }
 
