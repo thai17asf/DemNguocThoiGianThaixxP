@@ -713,6 +713,7 @@
       "tz.button": "Chọn múi giờ",
       "err.hours": "Số giờ phải lớn hơn 0.",
       "err.hoursBig": "Số giờ quá lớn (tối đa 50 năm).",
+      "err.noteLost": "Đã lưu mốc nhưng dòng giá không lưu được — Apps Script chưa cập nhật Code.gs mới.",
       "err.start": "Mốc bắt đầu không hợp lệ.",
       "err.end": "Chọn thời điểm kết thúc.",
       "err.load": "Không tải được danh sách. Thử lại.",
@@ -808,6 +809,7 @@
       "tz.button": "Choose time zone",
       "err.hours": "Hours must be greater than 0.",
       "err.hoursBig": "Too many hours (50 year max).",
+      "err.noteLost": "Timer saved, but the price line was not stored — Apps Script still needs the updated Code.gs.",
       "err.start": "Invalid start time.",
       "err.end": "Pick an end time.",
       "err.load": "Could not load the list. Try again.",
@@ -1345,6 +1347,14 @@
   function cleanPriceNote(v) {
     var s = String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
     return s.slice(0, 120);
+  }
+
+  function formatPriceNoteValue(v) {
+    var s = String(v == null ? "" : v);
+    if (!/^\d[\d.,\s]*$/.test(s)) return s;
+    var digits = s.replace(/\D/g, "");
+    if (!digits || digits.length > 15) return s;
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
   function cleanRobloxLink(v) {
@@ -2171,6 +2181,20 @@
     flash(t("ok.chip"), true);
   });
 
+  priceNoteEl.addEventListener("input", function () {
+    var before = priceNoteEl.value.slice(0, priceNoteEl.selectionStart || 0);
+    var formatted = formatPriceNoteValue(priceNoteEl.value);
+    if (formatted === priceNoteEl.value) return;
+    var digitsBefore = before.replace(/\D/g, "").length;
+    var pos = 0, seen = 0;
+    while (pos < formatted.length && seen < digitsBefore) {
+      if (/\d/.test(formatted[pos])) seen++;
+      pos++;
+    }
+    priceNoteEl.value = formatted;
+    try { priceNoteEl.setSelectionRange(pos, pos); } catch (e) { /* ignore */ }
+  });
+
   formEl.addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -2216,6 +2240,7 @@
     }
 
     var meta = linkRaw ? itemMeta : null;
+    var wantedNote = cleanPriceNote(priceNoteEl.value);
     var item = {
       id: isEdit ? editId : uid(),
       name: name.slice(0, 80),
@@ -2226,7 +2251,7 @@
       link: meta ? meta.link : "",
       image: meta ? meta.imageUrl : "",
       price: meta ? meta.price : null,
-      priceNote: cleanPriceNote(priceNoteEl.value),
+      priceNote: wantedNote,
       archived: existing && existing.archived ? 1 : 0
     };
     var payload = isEdit
@@ -2240,6 +2265,9 @@
       submitBtn.disabled = false;
       applyServerSettings(res.settings);
       timers = res.items;
+      var savedItem = null;
+      for (var si = 0; si < timers.length; si++) if (timers[si].id === item.id) { savedItem = timers[si]; break; }
+      var noteLost = !!wantedNote && !!savedItem && !cleanPriceNote(savedItem.priceNote);
       if (isEdit) {
         editingId = null;
         editBanner.hidden = true;
@@ -2256,7 +2284,7 @@
       setLinkMsg("");
       startEl.value = toInputValue(Date.now());
       render();
-      flash(t(isEdit ? "ok.updated" : "ok.added"), true);
+      flash(t(noteLost ? "err.noteLost" : (isEdit ? "ok.updated" : "ok.added")), !noteLost);
       setSync(t("admin.synced", { time: fmtClock(Date.now()) }));
     }, function (err) {
       saving = false;
