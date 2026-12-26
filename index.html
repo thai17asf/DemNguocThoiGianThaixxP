@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -360,7 +360,7 @@
   var API_URL = (typeof CFG.API_URL === "string" && /^https?:\/\//i.test(CFG.API_URL.trim()))
     ? CFG.API_URL.trim()
     : "/api/timers";
-  var DIRECT = API_URL !== "/api/timers";
+  var DIRECT = !/\/api\/timers\/?$/i.test(API_URL);
   var LANG_KEY = "dem-nguoc:lang";
   var TZ_KEY = "dem-nguoc:tz";
   var SHOP_CACHE_KEY = "dem-nguoc:shop";
