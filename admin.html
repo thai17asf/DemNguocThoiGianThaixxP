@@ -145,6 +145,24 @@
     border-radius: 11px; padding: 9px 14px; font-size: 13px;
   }
 
+  .date-groups { display: grid; gap: 20px; }
+  .date-group { display: grid; gap: 10px; }
+  .date-heading {
+    display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 2px;
+    font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--txt);
+  }
+  .date-heading::before {
+    content: ""; flex: 0 0 auto; width: 4px; height: 15px; border-radius: 999px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  }
+  .date-heading::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--line); }
+  .date-count {
+    flex: 0 0 auto; padding: 2px 9px; border-radius: 999px;
+    background: #16161e; border: 1px solid var(--line); color: var(--muted);
+    font-size: 11px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums;
+  }
+
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 
   .card {
@@ -173,6 +191,7 @@
   .icon.edit:hover { background: #17243a; color: var(--accent); }
 
   .meta { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .meta.rise { margin-top: 4px; color: var(--accent-2); font-weight: 650; }
 
   .digits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 13px 0 11px; }
 
@@ -499,7 +518,7 @@
     </div>
   </div>
 
-  <section class="grid" id="list" aria-live="polite"></section>
+  <section class="date-groups" id="list" aria-live="polite"></section>
   <p class="empty" id="empty" data-i18n="empty">Chưa có bộ đếm nào. Thêm cái đầu tiên đi.</p>
   <p class="tz-note" data-i18n="hint.tz">Giờ và ngày tính theo thiết bị của bạn — mở bằng máy nào thì theo múi giờ máy đó.</p>
 
@@ -657,6 +676,7 @@
       "ok.chip": "Đã điền. Bấm Thêm bộ đếm.",
       "ok.deleted": "Đã xoá.",
       "meta.ends": "Kết thúc:",
+      "meta.priceUp": "Giá sẽ tăng",
       "unit.days": "ngày",
       "unit.hours": "giờ",
       "unit.mins": "phút",
@@ -741,6 +761,7 @@
       "ok.chip": "Filled in. Hit Add timer.",
       "ok.deleted": "Deleted.",
       "meta.ends": "Ends:",
+      "meta.priceUp": "Price will increase",
       "unit.days": "days",
       "unit.hours": "hours",
       "unit.mins": "mins",
@@ -1041,6 +1062,11 @@
     } catch (e) {
       return fmtFull(ts);
     }
+  }
+
+  function dateKey(ts) {
+    var p = tzParts(ts);
+    return p.year + "-" + pad(p.month) + "-" + pad(p.day);
   }
 
   function tzZoneName() {
@@ -1767,6 +1793,11 @@
     meta.textContent = t("meta.ends") + " " + fmtFull(item.end) + " (" + tzOffsetLabel(item.end) + ")";
     el.appendChild(meta);
 
+    var rise = document.createElement("p");
+    rise.className = "meta rise";
+    rise.textContent = t("meta.priceUp");
+    el.appendChild(rise);
+
     var digits = document.createElement("div");
     digits.className = "digits";
     digits.innerHTML =
@@ -1813,7 +1844,41 @@
     refs.clear();
 
     var frag = document.createDocumentFragment();
-    for (var i = 0; i < timers.length; i++) frag.appendChild(buildCard(timers[i]));
+    var groups = [];
+    var byDate = {};
+    for (var i = 0; i < timers.length; i++) {
+      var key = dateKey(timers[i].end);
+      var group = byDate[key];
+      if (!group) {
+        group = { key: key, items: [] };
+        byDate[key] = group;
+        groups.push(group);
+      }
+      group.items.push(timers[i]);
+    }
+    for (var g = 0; g < groups.length; g++) {
+      var grp = groups[g];
+      var section = document.createElement("div");
+      section.className = "date-group";
+      section.dataset.date = grp.key;
+
+      var heading = document.createElement("h2");
+      heading.className = "date-heading";
+      var label = document.createElement("span");
+      label.textContent = fmtWeekday(grp.items[0].end);
+      var count = document.createElement("span");
+      count.className = "date-count";
+      count.textContent = String(grp.items.length);
+      heading.appendChild(label);
+      heading.appendChild(count);
+      section.appendChild(heading);
+
+      var grid = document.createElement("div");
+      grid.className = "grid";
+      for (var c = 0; c < grp.items.length; c++) grid.appendChild(buildCard(grp.items[c]));
+      section.appendChild(grid);
+      frag.appendChild(section);
+    }
     listEl.appendChild(frag);
 
     emptyEl.hidden = timers.length > 0;
