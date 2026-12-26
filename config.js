@@ -4,7 +4,7 @@
 // SHOP: thông tin gian hàng Roblox (/RedZyo). Ảnh avatar/icon chỉ là ảnh dự phòng —
 //       web tự làm mới qua Roblox mỗi 12 giờ, hỏng mạng vẫn hiện ảnh này.
 window.APP_CONFIG = {
-  API_URL: "https://script.google.com/macros/s/AKfycbz0XfQkGnHpKgYBMn5ZxkZZbA1Jntx-6nZUNdV0EvG6GNBcGpqySTg7Oo8WyCslgaHK/exec",
+  API_URL: "https://redzyo.vercel.app/api/timers",
   ADMIN_KEY: "doimatkhau",
   SHOP: {
     brand: "/RedZyo",
