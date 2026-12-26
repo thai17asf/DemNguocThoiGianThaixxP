@@ -2181,18 +2181,9 @@
     flash(t("ok.chip"), true);
   });
 
-  priceNoteEl.addEventListener("input", function () {
-    var before = priceNoteEl.value.slice(0, priceNoteEl.selectionStart || 0);
+  priceNoteEl.addEventListener("blur", function () {
     var formatted = formatPriceNoteValue(priceNoteEl.value);
-    if (formatted === priceNoteEl.value) return;
-    var digitsBefore = before.replace(/\D/g, "").length;
-    var pos = 0, seen = 0;
-    while (pos < formatted.length && seen < digitsBefore) {
-      if (/\d/.test(formatted[pos])) seen++;
-      pos++;
-    }
-    priceNoteEl.value = formatted;
-    try { priceNoteEl.setSelectionRange(pos, pos); } catch (e) { /* ignore */ }
+    if (formatted !== priceNoteEl.value) priceNoteEl.value = formatted;
   });
 
   formEl.addEventListener("submit", function (ev) {
@@ -2240,7 +2231,7 @@
     }
 
     var meta = linkRaw ? itemMeta : null;
-    var wantedNote = cleanPriceNote(priceNoteEl.value);
+    var wantedNote = cleanPriceNote(formatPriceNoteValue(priceNoteEl.value));
     var item = {
       id: isEdit ? editId : uid(),
       name: name.slice(0, 80),
