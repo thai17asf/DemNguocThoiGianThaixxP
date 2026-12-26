@@ -4,19 +4,20 @@
  * Hướng dẫn từng bước nằm trong admin.html → mục "Hướng dẫn cài đặt".
  *
  * Cột trong sheet "Timers":
- *   A id | B name | C start | D end | E created | F assetId | G link | H image | I price
+ *   A id | B name | C start | D end | E created | F assetId | G link | H image | I price | J priceNote
  * Sheet cũ 5 cột vẫn đọc được — thiếu cột nào thì tự thêm tiêu đề cột đó.
  */
 
 var SHEET_NAME = "Timers";
 var SETTINGS_SHEET = "Settings";
 var ADMIN_KEY = "doimatkhau";   // đổi mật khẩu ở đây, rồi dùng y hệt trong admin.html / config.js
-var SHEET_HEADERS = ["id", "name", "start", "end", "created", "assetId", "link", "image", "price"];
+var SHEET_HEADERS = ["id", "name", "start", "end", "created", "assetId", "link", "image", "price", "priceNote"];
 var MAX_ITEMS = 300;
 var MAX_NAME_LEN = 80;
 var MAX_TZ_LEN = 64;
 var MAX_LINK_LEN = 400;
 var MAX_IMAGE_LEN = 500;
+var MAX_PRICE_NOTE_LEN = 120;
 var SHOP_USER_ID = "663080719";
 var SHOP_GROUP_ID = "755606868";
 
@@ -144,7 +145,8 @@ function itemRow_(item) {
   return [
     item.id, item.name, item.start, item.end, item.created,
     item.assetId || "", item.link || "", item.image || "",
-    item.price == null ? "" : item.price
+    item.price == null ? "" : item.price,
+    item.priceNote || ""
   ];
 }
 
@@ -166,10 +168,11 @@ function readItems_(sh) {
     var created = toMs_(r[4]);
     if (!isFinite(created)) created = end;
     var name = String(r[1] == null ? "" : r[1]).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
-    var extra = cleanExtras_({ assetId: r[5], link: r[6], image: r[7], price: r[8] });
+    var extra = cleanExtras_({ assetId: r[5], link: r[6], image: r[7], price: r[8], priceNote: r[9] });
     out.push({
       id: id, name: name, start: start, end: end, created: created,
-      assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price
+      assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price,
+      priceNote: extra.priceNote
     });
   }
   out.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
@@ -202,6 +205,10 @@ function cleanPrice_(v) {
   return Math.round(n);
 }
 
+function cleanPriceNote_(v) {
+  return String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_PRICE_NOTE_LEN);
+}
+
 function cleanExtras_(raw) {
   var assetId = cleanAssetId_(raw.assetId);
   var link = cleanLink_(raw.link);
@@ -210,7 +217,8 @@ function cleanExtras_(raw) {
     assetId: assetId,
     link: link,
     image: cleanImage_(raw.image),
-    price: cleanPrice_(raw.price)
+    price: cleanPrice_(raw.price),
+    priceNote: cleanPriceNote_(raw.priceNote)
   };
 }
 
@@ -228,7 +236,8 @@ function sanitizeItem_(raw, makeId) {
   var extra = cleanExtras_(raw);
   return {
     id: id, name: name, start: start, end: end, created: created,
-    assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price
+    assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price,
+    priceNote: extra.priceNote
   };
 }
 

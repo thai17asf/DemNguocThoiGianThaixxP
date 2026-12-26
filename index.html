@@ -921,6 +921,11 @@
     return Math.round(n);
   }
 
+  function cleanPriceNote(v) {
+    var s = String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+    return s.slice(0, 120);
+  }
+
   function cleanRobloxLink(v) {
     var s = String(v == null ? "" : v).trim();
     return /^https:\/\/(www\.)?roblox\.com\/[^\s"'<>]*$/i.test(s) ? s : "";
@@ -946,7 +951,8 @@
       assetId: assetId,
       link: link,
       image: safeImgUrl(raw.image),
-      price: cleanPrice(raw.price)
+      price: cleanPrice(raw.price),
+      priceNote: cleanPriceNote(raw.priceNote)
     };
   }
 
@@ -1025,7 +1031,7 @@
 
     var rise = document.createElement("p");
     rise.className = "meta rise";
-    rise.textContent = t("meta.priceUp");
+    rise.textContent = item.priceNote || t("meta.priceUp");
     el.appendChild(rise);
 
     var siteMeta = document.createElement("p");

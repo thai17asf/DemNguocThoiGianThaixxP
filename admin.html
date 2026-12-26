@@ -87,6 +87,7 @@
   }
 
   .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  .price-note-field { grid-column: 1 / -1; }
 
   .field { display: grid; gap: 6px; min-width: 0; }
 
@@ -484,6 +485,10 @@
         <label for="end" id="lbl-end">Kết thúc lúc</label>
         <input id="end" type="datetime-local">
       </div>
+      <div class="field price-note-field">
+        <label for="price-note" data-i18n="form.priceNote">Dòng giá sẽ tăng</label>
+        <input id="price-note" type="text" maxlength="120" data-i18n-ph="form.priceNotePh" placeholder="Giá sẽ tăng">
+      </div>
     </div>
 
     <div class="chips" id="chips">
@@ -634,6 +639,8 @@
       "form.end": "Kết thúc lúc",
       "form.link": "Link áo / quần Roblox",
       "form.linkPh": "Dán link catalog: https://www.roblox.com/catalog/...",
+      "form.priceNote": "Dòng giá sẽ tăng",
+      "form.priceNotePh": "Giá sẽ tăng",
       "form.fetch": "Lấy thông tin",
       "form.fetching": "Đang lấy thông tin…",
       "form.fetchOk": "Đã lấy thông tin sản phẩm.",
@@ -719,6 +726,8 @@
       "form.end": "Ends at",
       "form.link": "Roblox shirt / pants link",
       "form.linkPh": "Paste a catalog link: https://www.roblox.com/catalog/...",
+      "form.priceNote": "Price increase line",
+      "form.priceNotePh": "Price will increase",
       "form.fetch": "Fetch info",
       "form.fetching": "Fetching…",
       "form.fetchOk": "Item info loaded.",
@@ -818,6 +827,7 @@
   var siteStateEl = $("#site-state");
   var siteErrEl = $("#site-err");
   var linkEl = $("#item-link");
+  var priceNoteEl = $("#price-note");
   var fetchBtn = $("#btn-fetch");
   var linkMsgEl = $("#link-msg");
   var previewEl = $("#item-preview");
@@ -1275,6 +1285,11 @@
     return Math.round(n);
   }
 
+  function cleanPriceNote(v) {
+    var s = String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+    return s.slice(0, 120);
+  }
+
   function cleanRobloxLink(v) {
     var s = String(v == null ? "" : v).trim();
     return /^https:\/\/(www\.)?roblox\.com\/[^\s"'<>]*$/i.test(s) ? s : "";
@@ -1314,7 +1329,8 @@
       assetId: assetId,
       link: link,
       image: safeImgUrl(raw.image),
-      price: cleanPrice(raw.price)
+      price: cleanPrice(raw.price),
+      priceNote: cleanPriceNote(raw.priceNote)
     };
   }
 
@@ -1795,7 +1811,7 @@
 
     var rise = document.createElement("p");
     rise.className = "meta rise";
-    rise.textContent = t("meta.priceUp");
+    rise.textContent = item.priceNote || t("meta.priceUp");
     el.appendChild(rise);
 
     var digits = document.createElement("div");
@@ -1950,6 +1966,7 @@
 
     editingId = id;
     nameEl.value = item.name;
+    priceNoteEl.value = item.priceNote || "";
     resetLookupUi();
     linkEl.value = item.link || (item.assetId ? "https://www.roblox.com/catalog/" + item.assetId : "");
     itemMeta = item.assetId ? {
@@ -1979,6 +1996,7 @@
     editBanner.hidden = true;
     submitBtn.textContent = t("form.submit");
     nameEl.value = "";
+    priceNoteEl.value = "";
     resetLookupUi();
     linkEl.value = "";
     itemMeta = null;
@@ -2090,7 +2108,8 @@
       assetId: meta ? meta.assetId : "",
       link: meta ? meta.link : "",
       image: meta ? meta.imageUrl : "",
-      price: meta ? meta.price : null
+      price: meta ? meta.price : null,
+      priceNote: cleanPriceNote(priceNoteEl.value)
     };
     var payload = isEdit
       ? { action: "update", id: editId, item: item }
@@ -2109,6 +2128,7 @@
         submitBtn.textContent = t("form.submit");
       }
       nameEl.value = "";
+      priceNoteEl.value = "";
       resetLookupUi();
       linkEl.value = "";
       itemMeta = null;
