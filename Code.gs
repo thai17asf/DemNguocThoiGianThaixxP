@@ -2,21 +2,38 @@
  * Đếm ngược thời gian — Google Apps Script backend
  * Dán toàn bộ file này vào Apps Script của Google Sheet rồi Triển khai dạng Ứng dụng web (Web app).
  * Hướng dẫn từng bước nằm trong admin.html → mục "Hướng dẫn cài đặt".
+ *
+ * Cột trong sheet "Timers":
+ *   A id | B name | C start | D end | E created | F assetId | G link | H image | I price
+ * Sheet cũ 5 cột vẫn đọc được — thiếu cột nào thì tự thêm tiêu đề cột đó.
  */
 
 var SHEET_NAME = "Timers";
 var SETTINGS_SHEET = "Settings";
 var ADMIN_KEY = "doimatkhau";   // đổi mật khẩu ở đây, rồi dùng y hệt trong admin.html / config.js
+var SHEET_HEADERS = ["id", "name", "start", "end", "created", "assetId", "link", "image", "price"];
 var MAX_ITEMS = 300;
 var MAX_NAME_LEN = 80;
 var MAX_TZ_LEN = 64;
+var MAX_LINK_LEN = 400;
+var MAX_IMAGE_LEN = 500;
+var SHOP_USER_ID = "663080719";
+var SHOP_GROUP_ID = "755606868";
 
 function doGet(e) {
   try {
     var action = (e && e.parameter && e.parameter.action) || "list";
-    if (action !== "list") return json_({ ok: false, error: "Hành động không hợp lệ." });
-    var sh = getSheet_();
-    return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
+    if (action === "list") {
+      var sh = getSheet_();
+      return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
+    }
+    if (action === "roblox") {
+      return json_(lookupRoblox_(e.parameter.id || e.parameter.url || ""));
+    }
+    if (action === "shop") {
+      return json_(shopMeta_());
+    }
+    return json_({ ok: false, error: "Hành động không hợp lệ." });
   } catch (err) {
     return json_({ ok: false, error: String((err && err.message) || err) });
   }
@@ -64,7 +81,7 @@ function doPost(e) {
         }
         var fresh = sanitizeItem_(body.item, true);
         if (!fresh || !fresh.id) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
-        sh.appendRow([fresh.id, fresh.name, fresh.start, fresh.end, fresh.created]);
+        sh.appendRow(itemRow_(fresh));
         return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
 
@@ -75,7 +92,7 @@ function doPost(e) {
         var updated = sanitizeItem_(body.item, false);
         if (!updated) return json_({ ok: false, error: "Mốc không hợp lệ: cần ngày giờ kết thúc." });
         updated.id = editId;
-        sh.getRange(row, 1, 1, 5).setValues([[updated.id, updated.name, updated.start, updated.end, updated.created]]);
+        sh.getRange(row, 1, 1, SHEET_HEADERS.length).setValues([itemRow_(updated)]);
         return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
 
@@ -100,17 +117,41 @@ function getSheet_() {
   var sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) sh = ss.insertSheet(SHEET_NAME);
   if (sh.getLastRow() === 0) {
-    sh.getRange(1, 1, 1, 5).setValues([["id", "name", "start", "end", "created"]]);
-    sh.getRange(1, 1, 1, 5).setFontWeight("bold");
+    sh.getRange(1, 1, 1, SHEET_HEADERS.length).setValues([SHEET_HEADERS]);
+    sh.getRange(1, 1, 1, SHEET_HEADERS.length).setFontWeight("bold");
     sh.setFrozenRows(1);
+  } else {
+    ensureHeaders_(sh);
   }
   return sh;
+}
+
+function ensureHeaders_(sh) {
+  var have = sh.getRange(1, 1, 1, SHEET_HEADERS.length).getValues()[0];
+  var changed = false;
+  for (var i = 0; i < SHEET_HEADERS.length; i++) {
+    if (String(have[i] == null ? "" : have[i]).trim() !== SHEET_HEADERS[i]) {
+      have[i] = SHEET_HEADERS[i];
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  sh.getRange(1, 1, 1, SHEET_HEADERS.length).setValues([have]);
+  sh.getRange(1, 1, 1, SHEET_HEADERS.length).setFontWeight("bold");
+}
+
+function itemRow_(item) {
+  return [
+    item.id, item.name, item.start, item.end, item.created,
+    item.assetId || "", item.link || "", item.image || "",
+    item.price == null ? "" : item.price
+  ];
 }
 
 function readItems_(sh) {
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var values = sh.getRange(2, 1, last - 1, 5).getValues();
+  var values = sh.getRange(2, 1, last - 1, SHEET_HEADERS.length).getValues();
   var out = [];
   var seen = {};
   for (var i = 0; i < values.length; i++) {
@@ -125,10 +166,52 @@ function readItems_(sh) {
     var created = toMs_(r[4]);
     if (!isFinite(created)) created = end;
     var name = String(r[1] == null ? "" : r[1]).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
-    out.push({ id: id, name: name, start: start, end: end, created: created });
+    var extra = cleanExtras_({ assetId: r[5], link: r[6], image: r[7], price: r[8] });
+    out.push({
+      id: id, name: name, start: start, end: end, created: created,
+      assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price
+    });
   }
   out.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
   return out;
+}
+
+function cleanAssetId_(v) {
+  var s = String(v == null ? "" : v).trim();
+  return /^\d{1,20}$/.test(s) ? s : "";
+}
+
+function cleanLink_(v) {
+  var s = String(v == null ? "" : v).trim().slice(0, MAX_LINK_LEN);
+  if (!s) return "";
+  if (!/^https:\/\/(www\.)?roblox\.com\/[^\s"'<>]*$/i.test(s)) return "";
+  return s;
+}
+
+function cleanImage_(v) {
+  var s = String(v == null ? "" : v).trim().slice(0, MAX_IMAGE_LEN);
+  if (!s) return "";
+  if (!/^https:\/\/[a-z0-9.-]+\.rbxcdn\.com\/[^\s"'<>]*$/i.test(s)) return "";
+  return s;
+}
+
+function cleanPrice_(v) {
+  if (v === "" || v == null) return null;
+  var n = Number(v);
+  if (!isFinite(n) || n < 0 || n > 1e12) return null;
+  return Math.round(n);
+}
+
+function cleanExtras_(raw) {
+  var assetId = cleanAssetId_(raw.assetId);
+  var link = cleanLink_(raw.link);
+  if (!link && assetId) link = "https://www.roblox.com/catalog/" + assetId;
+  return {
+    assetId: assetId,
+    link: link,
+    image: cleanImage_(raw.image),
+    price: cleanPrice_(raw.price)
+  };
 }
 
 function sanitizeItem_(raw, makeId) {
@@ -142,7 +225,11 @@ function sanitizeItem_(raw, makeId) {
   var name = String(raw.name == null ? "" : raw.name).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
   var id = String(raw.id == null ? "" : raw.id).trim().slice(0, 64);
   if (!id && makeId) id = Utilities.getUuid();
-  return { id: id, name: name, start: start, end: end, created: created };
+  var extra = cleanExtras_(raw);
+  return {
+    id: id, name: name, start: start, end: end, created: created,
+    assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price
+  };
 }
 
 function findRow_(sh, id) {
@@ -154,6 +241,78 @@ function findRow_(sh, id) {
     if (String(ids[i][0] == null ? "" : ids[i][0]).trim() === id) return i + 2;
   }
   return -1;
+}
+
+function fetchJson_(url) {
+  try {
+    var res = UrlFetchApp.fetch(url, {
+      muteHttpExceptions: true,
+      followRedirects: true,
+      validateHttpsCertificates: true
+    });
+    var code = res.getResponseCode();
+    if (code < 200 || code >= 300) return null;
+    var text = res.getContentText();
+    if (!text) return null;
+    return JSON.parse(text);
+  } catch (e) {
+    return null;
+  }
+}
+
+function assetIdFrom_(raw) {
+  var s = String(raw == null ? "" : raw).trim();
+  if (/^\d{1,20}$/.test(s)) return s;
+  var m = s.match(/(?:catalog\/|[?&](?:id|assetId)=)(\d{1,20})/i);
+  return m ? m[1] : "";
+}
+
+function slugName_(name) {
+  var s = String(name || "").replace(/^\/+/, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+  return s ? "/" + s.slice(0, 60) : "";
+}
+
+function lookupRoblox_(raw) {
+  var id = assetIdFrom_(raw);
+  if (!id) return { ok: false, error: "Link Roblox không hợp lệ." };
+
+  var detail = fetchJson_("https://economy.roblox.com/v2/assets/" + id + "/details");
+  if (!detail || !detail.Name) {
+    return { ok: false, error: "Không tìm thấy sản phẩm trên Roblox." };
+  }
+
+  var imageUrl = "";
+  var thumbs = fetchJson_("https://thumbnails.roblox.com/v1/assets?assetIds=" + id + "&size=420x420&format=Png");
+  if (thumbs && thumbs.data && thumbs.data[0] && thumbs.data[0].imageUrl) {
+    imageUrl = String(thumbs.data[0].imageUrl);
+  }
+
+  var price = null;
+  if (typeof detail.PriceInRobux === "number") price = detail.PriceInRobux;
+  else if (detail.IsForSale === true) price = 0;
+
+  return {
+    ok: true,
+    item: {
+      assetId: id,
+      name: String(detail.Name).slice(0, MAX_NAME_LEN),
+      price: price,
+      isForSale: detail.IsForSale !== false,
+      assetTypeId: detail.AssetTypeId || 0,
+      imageUrl: imageUrl,
+      link: "https://www.roblox.com/catalog/" + id + slugName_(detail.Name)
+    }
+  };
+}
+
+function shopMeta_() {
+  var avatarUrl = "";
+  var groupIconUrl = "";
+  var av = fetchJson_("https://thumbnails.roblox.com/v1/users/avatar?userIds=" + SHOP_USER_ID + "&size=420x420&format=Png&isCircular=true");
+  if (av && av.data && av.data[0] && av.data[0].imageUrl) avatarUrl = String(av.data[0].imageUrl);
+  var gi = fetchJson_("https://thumbnails.roblox.com/v1/groups/icons?groupIds=" + SHOP_GROUP_ID + "&size=150x150&format=Png");
+  if (gi && gi.data && gi.data[0] && gi.data[0].imageUrl) groupIconUrl = String(gi.data[0].imageUrl);
+  return { ok: true, avatarUrl: avatarUrl, groupIconUrl: groupIconUrl };
 }
 
 function toMs_(v) {

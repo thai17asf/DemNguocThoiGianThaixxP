@@ -4,20 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Đếm ngược thời gian</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>">
+<title>Đếm ngược thời gian · /RedZyo</title>
+<link rel="icon" href="https://tr.rbxcdn.com/180DAY-2e0aa6f36e9137e906f862971fbae5ec/150/150/Image/Png/noFilter">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 
   :root {
-    --bg: #0b0f16;
-    --card: #121b2b;
-    --card-2: #0d1421;
-    --line: #22304a;
-    --txt: #e8eefc;
-    --muted: #8ea0bf;
-    --accent: #4fd1c5;
-    --accent-2: #7c5cff;
+    --bg: #07070a;
+    --card: #121218;
+    --card-2: #0b0b10;
+    --line: #242430;
+    --line-2: #353545;
+    --txt: #f4f4f7;
+    --muted: #9696aa;
+    --accent: #ff3b4e;
+    --accent-2: #ff7a59;
+    --ok: #57e6a5;
     --danger: #ff5d73;
   }
 
@@ -27,150 +29,153 @@
     font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: var(--txt);
     background:
-      radial-gradient(1100px 560px at 18% -12%, #17233a 0%, transparent 62%),
-      radial-gradient(900px 500px at 108% 8%, #1b1740 0%, transparent 55%),
+      radial-gradient(900px 520px at 8% -10%, rgba(255, 59, 78, 0.18) 0%, transparent 60%),
+      radial-gradient(820px 480px at 102% 4%, rgba(124, 92, 255, 0.14) 0%, transparent 58%),
+      radial-gradient(620px 420px at 50% 112%, rgba(255, 122, 89, 0.08) 0%, transparent 60%),
       var(--bg);
     min-height: 100vh;
-    padding: 26px 16px 70px;
+    padding: 22px 16px 70px;
     -webkit-font-smoothing: antialiased;
   }
 
   [hidden] { display: none !important; }
 
-  .wrap { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 
-  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  a { color: inherit; }
 
-  h1 { margin: 0; font-size: clamp(21px, 3vw, 29px); letter-spacing: -0.02em; }
+  /* ------------------------------ top bar ------------------------------ */
 
-  .sub { margin: 7px 0 0; color: var(--muted); font-size: 13.5px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
 
-  .head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; min-width: 0; }
+  .brand img {
+    width: 46px; height: 46px; border-radius: 12px; object-fit: cover;
+    border: 1px solid var(--line-2); background: #0d0d12;
+    box-shadow: 0 0 0 3px rgba(255, 59, 78, 0.12);
+  }
+  .brand b { display: block; font-size: 18px; letter-spacing: -0.01em; line-height: 1.1; }
+  .brand small { display: block; margin-top: 3px; font-size: 10px; letter-spacing: 0.22em; color: var(--muted); font-weight: 700; }
+
+  .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
   .lang {
     display: inline-flex; gap: 3px; padding: 3px;
-    background: #0d1421; border: 1px solid var(--line); border-radius: 10px;
+    background: #0d0d13; border: 1px solid var(--line); border-radius: 10px;
   }
 
   .lang button {
     background: transparent; border: 0; color: var(--muted);
-    padding: 6px 13px; border-radius: 8px;
+    padding: 6px 12px; border-radius: 8px;
     font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer;
     transition: background 0.15s, color 0.15s;
   }
 
   .lang button:hover { color: var(--txt); }
-  .lang button.active { background: #1d2c4a; color: var(--accent); }
+  .lang button.active { background: #2a1418; color: #ff8b96; }
 
-  .clock { text-align: right; font-variant-numeric: tabular-nums; }
-  .clock b { display: block; font-size: clamp(22px, 4vw, 28px); letter-spacing: 0.06em; }
+  .chip-link {
+    display: inline-flex; align-items: center; gap: 9px; text-decoration: none;
+    background: #111118; border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 13px 4px 4px; transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  }
+  .chip-link:hover { border-color: var(--accent); background: #17171f; transform: translateY(-1px); }
+  .chip-link img {
+    width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+    border: 1px solid var(--line-2); background: #0d0d12;
+  }
+  .chip-link b { display: block; font-size: 12.5px; line-height: 1.15; }
+  .chip-link small { display: block; margin-top: 1px; font-size: 10.5px; color: var(--muted); }
+
+  /* ------------------------------- hero -------------------------------- */
+
+  .hero {
+    position: relative; overflow: hidden;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap;
+    background: linear-gradient(135deg, #15151d 0%, #0e0e13 55%, #1b0d11 100%);
+    border: 1px solid var(--line); border-radius: 20px; padding: 22px;
+    box-shadow: 0 24px 60px -36px #000;
+  }
+  .hero::before {
+    content: ""; position: absolute; right: -90px; top: -140px; width: 420px; height: 420px;
+    background: radial-gradient(circle, rgba(255, 59, 78, 0.24) 0%, transparent 65%);
+    pointer-events: none;
+  }
+  .hero-main { position: relative; min-width: 0; }
+  .hero h1 { margin: 0; font-size: clamp(24px, 3.6vw, 36px); letter-spacing: -0.03em; line-height: 1.1; }
+  .hero .sub { margin: 8px 0 0; color: var(--muted); font-size: 13.5px; max-width: 54ch; }
+  .hero-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
+
+  .btn-link {
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    font-weight: 650; font-size: 13px; border-radius: 11px; padding: 11px 16px; min-height: 42px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a0507;
+    transition: filter 0.15s, transform 0.06s;
+  }
+  .btn-link:hover { filter: brightness(1.08); }
+  .btn-link:active { transform: translateY(1px); }
+  .btn-link.ghost { background: #14141c; border: 1px solid var(--line-2); color: var(--txt); }
+  .btn-link.ghost:hover { border-color: var(--accent); background: #1a1a23; }
+
+  .clock { position: relative; text-align: right; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+  .clock b { display: block; font-size: clamp(22px, 4vw, 30px); letter-spacing: 0.06em; }
   .clock span { color: var(--muted); font-size: 12.5px; }
 
   .clock .tz {
     display: inline-block; margin-top: 7px; padding: 3px 10px;
-    border-radius: 999px; background: #0d1421; border: 1px solid var(--line);
+    border-radius: 999px; background: #0d0d13; border: 1px solid var(--line);
     color: var(--muted); font: inherit; font-size: 11px; letter-spacing: 0.05em;
     font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
   }
-  .clock .tz:hover { background: #16223a; border-color: #33456b; color: var(--txt); }
+  .clock .tz:hover { background: #1a1a23; border-color: var(--line-2); color: var(--txt); }
   .clock .tz::after { content: " ▾"; font-size: 9px; opacity: 0.7; }
 
-  .panel {
-    background: linear-gradient(180deg, #141d2e, #101725);
-    border: 1px solid var(--line); border-radius: 16px;
-    padding: 18px; display: grid; gap: 14px;
-    box-shadow: 0 20px 50px -32px #000;
-  }
+  /* ------------------------------- cards ------------------------------- */
 
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
-
-  .field { display: grid; gap: 6px; min-width: 0; }
-
-  label {
-    font-size: 11.5px; letter-spacing: 0.09em; text-transform: uppercase;
-    color: var(--muted); font-weight: 600;
-  }
-
-  input, select, button { font: inherit; color: inherit; }
-
-  input[type="text"], input[type="number"], input[type="datetime-local"], select {
-    width: 100%; background: var(--card-2); border: 1px solid var(--line);
-    border-radius: 10px; padding: 11px 12px; min-height: 44px; color: var(--txt);
-    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
-  }
-
-  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.16); }
-
-  input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(0.8); cursor: pointer; }
-
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-
-  .chip {
-    background: #16223a; border: 1px solid var(--line); border-radius: 999px;
-    padding: 7px 14px; font-size: 13px; color: var(--txt); cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-  }
-
-  .chip:hover { background: #1d2c4a; border-color: #33456b; }
-
-  .btn {
-    border: 0; border-radius: 11px; padding: 13px 20px; min-height: 46px;
-    font-weight: 650; cursor: pointer; color: #06111c;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    transition: filter 0.15s, transform 0.06s;
-  }
-
-  .btn:hover { filter: brightness(1.08); }
-  .btn:active { transform: translateY(1px); }
-
-  .btn.ghost {
-    background: #16223a; border: 1px solid var(--line); color: var(--txt);
-    font-weight: 550; padding: 10px 16px; min-height: 40px;
-  }
-
-  .btn.ghost:hover { background: #1d2c4a; }
-
-  .btn.small { padding: 8px 14px; min-height: 36px; font-size: 13px; }
-
-  .err { margin: 0; min-height: 18px; font-size: 13px; color: var(--danger); }
-  .err.ok { color: var(--accent); }
-
-  .edit-banner {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    background: rgba(124,92,255,0.12); border: 1px solid #3d3570;
-    border-radius: 11px; padding: 9px 14px; font-size: 13px;
-  }
-
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
 
   .card {
-    background: linear-gradient(180deg, var(--card), #0f1725);
-    border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+    background: linear-gradient(180deg, #13131a, #0e0e13);
+    border: 1px solid var(--line); border-radius: 18px; padding: 15px;
     display: flex; flex-direction: column;
-    box-shadow: 0 18px 44px -34px #000;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 22px 50px -36px #000;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
   }
+
+  .card.has-item:hover {
+    border-color: rgba(255, 59, 78, 0.45); transform: translateY(-2px);
+    box-shadow: 0 26px 60px -34px rgba(255, 59, 78, 0.3);
+  }
+
+  .shot {
+    position: relative; display: block; margin: -3px -3px 13px;
+    border-radius: 13px; overflow: hidden; text-decoration: none;
+    background: radial-gradient(circle at 50% 42%, #1e1e28 0%, #0c0c11 74%);
+    border: 1px solid var(--line);
+    aspect-ratio: 5 / 4;
+  }
+  .shot.noimg { display: none; }
+  .shot img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform 0.35s; }
+  .card.has-item:hover .shot img { transform: scale(1.045); }
+
+  .price {
+    position: absolute; top: 10px; right: 10px;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(8, 8, 11, 0.84); border: 1px solid rgba(87, 230, 165, 0.45);
+    color: var(--ok); backdrop-filter: blur(4px);
+  }
+  .price.inline { position: static; flex: 0 0 auto; }
+  .price.free { color: var(--ok); }
+  .price.off { color: #ffb3ba; border-color: rgba(255, 93, 115, 0.45); }
 
   .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-
   .card h3 { margin: 0; font-size: 16.5px; line-height: 1.3; overflow-wrap: anywhere; letter-spacing: -0.01em; }
 
-  .card-actions { display: flex; gap: 6px; flex: 0 0 auto; }
-
-  .icon {
-    flex: 0 0 auto; background: #1a1220; border: 1px solid #3a2330; color: #ff8b9b;
-    width: 30px; height: 30px; border-radius: 9px; cursor: pointer;
-    display: grid; place-items: center; font-size: 13px; line-height: 1;
-    transition: background 0.15s, color 0.15s;
-  }
-
-  .icon:hover { background: #2a1620; }
-  .icon.edit { background: #101a2c; border-color: #24374f; color: #8ea0bf; }
-  .icon.edit:hover { background: #17243a; color: var(--accent); }
-
   .meta { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .meta.site-meta { margin-top: 3px; color: #a9b8d4; }
+  .meta.site-meta { margin-top: 3px; color: #b3b3c6; }
 
   .digits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 13px 0 11px; }
 
@@ -189,7 +194,7 @@
     letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
   }
 
-  .bar { height: 6px; border-radius: 999px; background: #0a111c; border: 1px solid #1a2438; overflow: hidden; }
+  .bar { height: 6px; border-radius: 999px; background: #08080c; border: 1px solid #1b1b26; overflow: hidden; }
 
   .bar i {
     display: block; height: 100%; width: 0%; border-radius: 999px;
@@ -202,94 +207,129 @@
     font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
   }
 
-  .card.done { border-color: #45233a; }
+  .card.done { border-color: #3c222b; }
   .card.done .digits b { color: var(--danger); }
   .card.done .bar i { background: var(--danger); width: 100% !important; }
   .card.done .note { color: var(--danger); }
 
-  .card.soon { border-color: #2c6b63; box-shadow: 0 0 0 1px rgba(79,209,197,0.14), 0 18px 44px -34px #000; }
+  .card.soon { border-color: rgba(255, 59, 78, 0.55); box-shadow: 0 0 0 1px rgba(255, 59, 78, 0.14), 0 22px 50px -36px #000; }
+
+  .buy {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-top: 12px; padding: 10px 14px; min-height: 40px; text-decoration: none;
+    font-size: 13px; font-weight: 650; color: var(--txt);
+    background: #17171f; border: 1px solid var(--line-2); border-radius: 11px;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .buy:hover { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #1a0507; }
 
   .empty {
-    margin: 4px 0 0; padding: 26px 18px; text-align: center; color: var(--muted);
-    border: 1px dashed #26344f; border-radius: 14px; font-size: 14px;
+    margin: 4px 0 0; padding: 28px 18px; text-align: center; color: var(--muted);
+    border: 1px dashed #2a2a38; border-radius: 14px; font-size: 14px;
   }
 
-  .tz-note { margin: -6px 0 0; text-align: center; color: var(--muted); font-size: 12px; opacity: 0.85; }
+  .tz-note { margin: -4px 0 0; text-align: center; color: var(--muted); font-size: 12px; opacity: 0.85; }
+
+  /* ---------------------------- timezone modal -------------------------- */
 
   body.tz-open { overflow: hidden; }
 
   .tz-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; }
-  .tz-backdrop { position: absolute; inset: 0; background: rgba(3, 7, 14, 0.72); backdrop-filter: blur(3px); }
+  .tz-backdrop { position: absolute; inset: 0; background: rgba(3, 3, 6, 0.74); backdrop-filter: blur(3px); }
   .tz-dialog {
     position: relative; width: min(580px, 100%); max-height: min(80vh, 760px);
     display: flex; flex-direction: column; gap: 10px;
-    background: linear-gradient(180deg, #141d2e, #101725);
+    background: linear-gradient(180deg, #15151d, #0e0e13);
     border: 1px solid var(--line); border-radius: 16px; padding: 16px;
     box-shadow: 0 24px 80px -20px #000;
   }
   .tz-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .tz-head h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
-  .tz-dialog .sub { margin: 0; }
+  .tz-dialog .sub { margin: 0; color: var(--muted); font-size: 13px; }
   #tz-search {
     width: 100%; background: var(--card-2); border: 1px solid var(--line);
     border-radius: 10px; padding: 11px 12px; min-height: 44px; color: var(--txt);
-    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none; font: inherit; transition: border-color 0.15s, box-shadow 0.15s;
   }
-  #tz-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.16); }
+  #tz-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 59, 78, 0.18); }
   .tz-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; min-height: 120px; }
   .tz-row {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    width: 100%; text-align: left; background: #0f1829; border: 1px solid transparent;
+    width: 100%; text-align: left; background: #121219; border: 1px solid transparent;
     border-radius: 10px; padding: 9px 11px; cursor: pointer; color: var(--txt);
     font: inherit; transition: background 0.12s, border-color 0.12s;
   }
-  .tz-row:hover { background: #17243a; border-color: #2c4266; }
-  .tz-row.active { border-color: var(--accent); background: rgba(79, 209, 197, 0.08); }
+  .tz-row:hover { background: #1a1a23; border-color: var(--line-2); }
+  .tz-row.active { border-color: var(--accent); background: rgba(255, 59, 78, 0.08); }
   .tz-row-name { font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; min-width: 0; }
   .tz-row-sub { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
   .tz-row-meta { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); }
   .tz-row-time { display: block; color: var(--txt); font-size: 15px; letter-spacing: 0.02em; }
   .tz-empty { margin: 8px 0; text-align: center; color: var(--muted); font-size: 13px; }
-  @media (max-width: 560px) {
-    .tz-dialog { max-height: 86vh; padding: 14px; }
-    .tz-row { padding: 9px; }
+
+  .btn {
+    border: 0; border-radius: 11px; padding: 13px 20px; min-height: 44px;
+    font-weight: 650; cursor: pointer; color: #1a0507;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    font: inherit; transition: filter 0.15s, transform 0.06s;
   }
-
-  footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
-
-  .file-btn { position: relative; overflow: hidden; }
-  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-
-  .muted { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: #14141c; border: 1px solid var(--line-2); color: var(--txt); font-weight: 550; }
+  .btn.ghost:hover { border-color: var(--accent); background: #1a1a23; }
+  .btn.small { padding: 8px 14px; min-height: 36px; font-size: 13px; }
 
   @media (max-width: 560px) {
-    .head-right { align-items: flex-start; }
+    body { padding: 16px 12px 56px; }
+    .hero { padding: 18px; }
     .clock { text-align: left; }
     .digits > div { padding: 8px 2px; }
-    .muted { margin-left: 0; width: 100%; }
+    .tz-dialog { max-height: 86vh; padding: 14px; }
+    .tz-row { padding: 9px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <header>
-    <div>
-      <h1 data-i18n="app.title">Đếm ngược thời gian</h1>
-      <p class="sub" data-i18n="app.sub">Nhiều mốc cùng lúc</p>
-    </div>
-    <div class="head-right">
+  <div class="topbar">
+    <a class="brand" data-shop-link="group" href="https://www.roblox.com/share/g/755606868" target="_blank" rel="noopener noreferrer" title="Group /RedZyo">
+      <img data-shop-img="group" src="https://tr.rbxcdn.com/180DAY-2e0aa6f36e9137e906f862971fbae5ec/150/150/Image/Png/noFilter" alt="/RedZyo">
+      <span>
+        <b data-shop-brand>/RedZyo</b>
+        <small data-shop-tagline>ROBLOX CLOTHING</small>
+      </span>
+    </a>
+    <div class="top-right">
       <div class="lang" role="group" aria-label="Language">
         <button type="button" data-lang="vi">VI</button>
         <button type="button" data-lang="en">EN</button>
       </div>
-      <div class="clock">
-        <b id="clock-time">--:--:--</b>
-        <span id="clock-date">—</span>
-        <button type="button" class="tz" id="clock-tz">—</button>
+      <a class="chip-link" data-shop-link="profile" href="https://www.roblox.com/users/663080719/profile" target="_blank" rel="noopener noreferrer" title="Roblox profile">
+        <img data-shop-img="avatar" src="https://tr.rbxcdn.com/30DAY-Avatar-DA9DEDCB93D0D2B1B8D6A7900C58746C-Png/420/420/Avatar/Png/isCircular" alt="avatar">
+        <span>
+          <b id="shop-display-name">thaixxp</b>
+          <small id="shop-username">@RedZyo_VN</small>
+        </span>
+      </a>
+    </div>
+  </div>
+
+  <section class="hero">
+    <div class="hero-main">
+      <h1 data-i18n="app.h1">Đếm ngược thời gian</h1>
+      <p class="sub" data-i18n="app.sub">Lịch đếm ngược &amp; đợt mở bán của /RedZyo</p>
+      <div class="hero-actions">
+        <a class="btn-link" data-shop-link="catalog" href="https://www.roblox.com/catalog?Category=1&amp;CreatorName=%2FRedZyo&amp;CreatorType=Group" target="_blank" rel="noopener noreferrer"><span data-i18n="shop.catalog">Cửa hàng Roblox</span> ↗</a>
+        <a class="btn-link ghost" data-shop-link="group" href="https://www.roblox.com/share/g/755606868" target="_blank" rel="noopener noreferrer"><span data-i18n="shop.joinGroup">Group /RedZyo</span> ↗</a>
       </div>
     </div>
-  </header>
+    <div class="clock">
+      <b id="clock-time">--:--:--</b>
+      <span id="clock-date">—</span>
+      <button type="button" class="tz" id="clock-tz">—</button>
+    </div>
+  </section>
 
   <section class="grid" id="list" aria-live="polite"></section>
   <p class="empty" id="empty" data-i18n="empty">Chưa có mốc nào.</p>
@@ -323,15 +363,18 @@
   var DIRECT = API_URL !== "/api/timers";
   var LANG_KEY = "dem-nguoc:lang";
   var TZ_KEY = "dem-nguoc:tz";
+  var SHOP_CACHE_KEY = "dem-nguoc:shop";
+  var SHOP_TTL_MS = 12 * 60 * 60 * 1000;
   var TICK_MS = 250;
   var POLL_MS = 30000;
 
   var I18N = {
     vi: {
-      "app.title": "Đếm ngược thời gian",
-      "app.sub": "Nhiều mốc cùng lúc",
+      "app.title": "Đếm ngược thời gian · /RedZyo",
+      "app.h1": "Đếm ngược thời gian",
+      "app.sub": "Lịch đếm ngược & đợt mở bán của /RedZyo",
       "empty": "Chưa có mốc nào.",
-      "hint.tz": "Mặc định theo múi giờ máy bạn — bấm nhãn múi giờ góc phải để xem giờ toàn thế giới và đổi vùng.",
+      "hint.tz": "Mặc định theo múi giờ máy bạn — bấm nhãn múi giờ để xem giờ toàn thế giới và đổi vùng.",
       "tz.title": "Múi giờ thế giới",
       "tz.hint": "Chọn múi giờ để xem đồng hồ và giờ kết thúc theo vùng đó. Mặc định tự động theo máy của bạn.",
       "tz.close": "Đóng",
@@ -351,11 +394,17 @@
       "unit.secs": "giây",
       "note.left": "còn {v}",
       "note.done": "đã xong {v} trước",
-      "default.name": "Bộ đếm"
+      "default.name": "Bộ đếm",
+      "shop.catalog": "Cửa hàng Roblox",
+      "shop.joinGroup": "Group /RedZyo",
+      "card.buy": "Xem trên Roblox",
+      "card.free": "Miễn phí",
+      "card.offSale": "Ngừng bán"
     },
     en: {
-      "app.title": "Countdown Timer",
-      "app.sub": "Multiple timers at once",
+      "app.title": "Countdown Timer · /RedZyo",
+      "app.h1": "Countdown Timer",
+      "app.sub": "Drop schedule & countdowns for /RedZyo",
       "empty": "No timers yet.",
       "hint.tz": "Defaults to your device time zone — click the time zone badge to view world clocks and switch zones.",
       "tz.title": "World time zones",
@@ -370,15 +419,59 @@
       "tz.system": "System time zone (admin)",
       "meta.ends": "Ends (your time):",
       "meta.system": "System time:",
+      "meta.systemNone": "System time zone not set",
       "unit.days": "days",
       "unit.hours": "hours",
       "unit.mins": "mins",
       "unit.secs": "secs",
       "note.left": "{v} left",
       "note.done": "finished {v} ago",
-      "default.name": "Timer"
+      "default.name": "Timer",
+      "shop.catalog": "Roblox catalog",
+      "shop.joinGroup": "Join /RedZyo",
+      "card.buy": "View on Roblox",
+      "card.free": "Free",
+      "card.offSale": "Off sale"
     }
   };
+
+  var SHOP_DEFAULT = {
+    brand: "/RedZyo",
+    tagline: "ROBLOX CLOTHING",
+    catalogUrl: "https://www.roblox.com/catalog?Category=1&CreatorName=%2FRedZyo&CreatorType=Group",
+    groupUrl: "https://www.roblox.com/share/g/755606868",
+    profileUrl: "https://www.roblox.com/users/663080719/profile",
+    displayName: "thaixxp",
+    username: "@RedZyo_VN",
+    avatarUrl: "https://tr.rbxcdn.com/30DAY-Avatar-DA9DEDCB93D0D2B1B8D6A7900C58746C-Png/420/420/Avatar/Png/isCircular",
+    groupIconUrl: "https://tr.rbxcdn.com/180DAY-2e0aa6f36e9137e906f862971fbae5ec/150/150/Image/Png/noFilter"
+  };
+
+  function safeRobloxUrl(v, fallback) {
+    var s = String(v == null ? "" : v).trim();
+    if (/^https:\/\/(www\.)?roblox\.com\/[^\s"'<>]*$/i.test(s)) return s;
+    return fallback;
+  }
+
+  function safeImgUrl(v) {
+    var s = String(v == null ? "" : v).trim();
+    if (/^https:\/\/[a-z0-9.-]+\.rbxcdn\.com\/[^\s"'<>]*$/i.test(s)) return s;
+    return "";
+  }
+
+  var SHOP = (function () {
+    var raw = CFG.SHOP && typeof CFG.SHOP === "object" ? CFG.SHOP : {};
+    var out = {};
+    Object.keys(SHOP_DEFAULT).forEach(function (k) {
+      out[k] = typeof raw[k] === "string" && raw[k].trim() ? raw[k].trim() : SHOP_DEFAULT[k];
+    });
+    out.catalogUrl = safeRobloxUrl(out.catalogUrl, SHOP_DEFAULT.catalogUrl);
+    out.groupUrl = safeRobloxUrl(out.groupUrl, SHOP_DEFAULT.groupUrl);
+    out.profileUrl = safeRobloxUrl(out.profileUrl, SHOP_DEFAULT.profileUrl);
+    out.avatarUrl = safeImgUrl(out.avatarUrl) || SHOP_DEFAULT.avatarUrl;
+    out.groupIconUrl = safeImgUrl(out.groupIconUrl) || SHOP_DEFAULT.groupIconUrl;
+    return out;
+  })();
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var listEl = $("#list");
@@ -422,6 +515,59 @@
       if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
     } catch (e) { /* insecure context */ }
     return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  /* ----------------------------- shop chrome ---------------------------- */
+
+  function applyShopLinks() {
+    document.querySelectorAll("[data-shop-link]").forEach(function (a) {
+      var key = a.getAttribute("data-shop-link");
+      if (key === "catalog") a.href = SHOP.catalogUrl;
+      else if (key === "group") a.href = SHOP.groupUrl;
+      else if (key === "profile") a.href = SHOP.profileUrl;
+    });
+    document.querySelectorAll('[data-shop-img="avatar"]').forEach(function (img) { img.src = SHOP.avatarUrl; });
+    document.querySelectorAll('[data-shop-img="group"]').forEach(function (img) { img.src = SHOP.groupIconUrl; });
+    var dn = $("#shop-display-name");
+    if (dn) dn.textContent = SHOP.displayName;
+    var un = $("#shop-username");
+    if (un) un.textContent = SHOP.username;
+    document.querySelectorAll("[data-shop-brand]").forEach(function (el) { el.textContent = SHOP.brand; });
+    document.querySelectorAll("[data-shop-tagline]").forEach(function (el) { el.textContent = SHOP.tagline; });
+  }
+
+  function loadShopCache() {
+    try {
+      var raw = window.localStorage.getItem(SHOP_CACHE_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== "object") return null;
+      if (Date.now() - Number(data.ts || 0) > SHOP_TTL_MS) return null;
+      return data;
+    } catch (e) { return null; }
+  }
+
+  function applyShopMeta(meta) {
+    if (!meta) return;
+    var av = safeImgUrl(meta.avatarUrl);
+    var gi = safeImgUrl(meta.groupIconUrl);
+    if (av) document.querySelectorAll('[data-shop-img="avatar"]').forEach(function (img) { img.src = av; });
+    if (gi) document.querySelectorAll('[data-shop-img="group"]').forEach(function (img) { img.src = gi; });
+  }
+
+  function refreshShopMeta() {
+    var cached = loadShopCache();
+    if (cached) { applyShopMeta(cached); return; }
+    fetch(API_URL + "?action=shop&t=" + Date.now(), { method: "GET", cache: "no-store" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data || data.ok !== true) return;
+        var meta = { ts: Date.now(), avatarUrl: safeImgUrl(data.avatarUrl), groupIconUrl: safeImgUrl(data.groupIconUrl) };
+        if (!meta.avatarUrl && !meta.groupIconUrl) return;
+        try { window.localStorage.setItem(SHOP_CACHE_KEY, JSON.stringify(meta)); } catch (e) { /* ignore */ }
+        applyShopMeta(meta);
+      })
+      .catch(function () { /* keep static fallback */ });
   }
 
   /* --------------------------- time zones ---------------------------- */
@@ -734,6 +880,23 @@
     return s + "s";
   }
 
+  function cleanAssetId(v) {
+    var s = String(v == null ? "" : v).trim();
+    return /^\d{1,20}$/.test(s) ? s : "";
+  }
+
+  function cleanPrice(v) {
+    if (v === "" || v == null) return null;
+    var n = Number(v);
+    if (!Number.isFinite(n) || n < 0 || n > 1e12) return null;
+    return Math.round(n);
+  }
+
+  function cleanRobloxLink(v) {
+    var s = String(v == null ? "" : v).trim();
+    return /^https:\/\/(www\.)?roblox\.com\/[^\s"'<>]*$/i.test(s) ? s : "";
+  }
+
   function normalize(raw) {
     if (!raw || typeof raw !== "object") return null;
     var end = Number(raw.end);
@@ -742,12 +905,19 @@
     if (!Number.isFinite(start) || start > end) start = end;
     var name = String(raw.name == null ? "" : raw.name).trim().slice(0, 80);
     var created = Number(raw.created);
+    var assetId = cleanAssetId(raw.assetId);
+    var link = cleanRobloxLink(raw.link);
+    if (!link && assetId) link = "https://www.roblox.com/catalog/" + assetId;
     return {
       id: raw.id == null || raw.id === "" ? uid() : String(raw.id),
       name: name || t("default.name"),
       start: start,
       end: end,
-      created: Number.isFinite(created) ? created : Date.now()
+      created: Number.isFinite(created) ? created : Date.now(),
+      assetId: assetId,
+      link: link,
+      image: safeImgUrl(raw.image),
+      price: cleanPrice(raw.price)
     };
   }
 
@@ -766,44 +936,119 @@
     return out;
   }
 
+  function priceLabel(item) {
+    if (item.price === 0) return { text: t("card.free"), cls: " free" };
+    if (item.price != null && item.price > 0) return { text: "R$ " + item.price, cls: "" };
+    return { text: t("card.offSale"), cls: " off" };
+  }
+
   function buildCard(item) {
     var el = document.createElement("article");
     el.className = "card";
     el.dataset.id = item.id;
-    el.innerHTML =
-      '<div class="card-head">' +
-        '<h3></h3>' +
-      '</div>' +
-      '<p class="meta"></p>' +
-      '<p class="meta site-meta"></p>' +
-      '<div class="digits">' +
-        '<div><b class="d">00</b><span class="u-d"></span></div>' +
-        '<div><b class="h">00</b><span class="u-h"></span></div>' +
-        '<div><b class="m">00</b><span class="u-m"></span></div>' +
-        '<div><b class="s">00</b><span class="u-s"></span></div>' +
-      '</div>' +
-      '<div class="bar"><i></i></div>' +
-      '<div class="foot"><span class="pct">0%</span><span class="note"></span></div>';
+    var hasItem = !!item.assetId;
+    if (hasItem) el.classList.add("has-item");
 
-    $("h3", el).textContent = item.name;
-    $(".meta", el).textContent = t("meta.ends") + " " + fmtFull(item.end) +
-      " (" + tzOffsetLabel(item.end) + ")";
-    var siteMeta = $(".site-meta", el);
+    if (hasItem && item.image) {
+      var shot = document.createElement(item.link ? "a" : "div");
+      shot.className = "shot";
+      if (item.link) {
+        shot.href = item.link;
+        shot.target = "_blank";
+        shot.rel = "noopener noreferrer";
+        shot.title = t("card.buy");
+      }
+      var img = document.createElement("img");
+      img.src = item.image;
+      img.alt = item.name;
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("error", function () {
+        img.remove();
+        shot.classList.add("noimg");
+      });
+      shot.appendChild(img);
+      var pl = priceLabel(item);
+      var chip = document.createElement("span");
+      chip.className = "price" + pl.cls;
+      chip.textContent = pl.text;
+      shot.appendChild(chip);
+      el.appendChild(shot);
+    }
+
+    var head = document.createElement("div");
+    head.className = "card-head";
+    var h3 = document.createElement("h3");
+    h3.textContent = item.name;
+    head.appendChild(h3);
+    if (hasItem && !item.image) {
+      var pl2 = priceLabel(item);
+      var chip2 = document.createElement("span");
+      chip2.className = "price inline" + pl2.cls;
+      chip2.textContent = pl2.text;
+      head.appendChild(chip2);
+    }
+    el.appendChild(head);
+
+    var meta = document.createElement("p");
+    meta.className = "meta";
+    meta.textContent = t("meta.ends") + " " + fmtFull(item.end) + " (" + tzOffsetLabel(item.end) + ")";
+    el.appendChild(meta);
+
+    var siteMeta = document.createElement("p");
+    siteMeta.className = "meta site-meta";
     if (siteTz && siteTz !== effectiveTz()) {
       siteMeta.textContent = t("meta.system") + " " + fmtFull(item.end, siteTz) +
         " · " + siteTz.replace(/_/g, " ") + " (" + tzOffsetLabel(item.end, siteTz) + ")";
     } else {
       siteMeta.hidden = true;
     }
-    $(".u-d", el).textContent = t("unit.days");
-    $(".u-h", el).textContent = t("unit.hours");
-    $(".u-m", el).textContent = t("unit.mins");
-    $(".u-s", el).textContent = t("unit.secs");
+    el.appendChild(siteMeta);
+
+    var digits = document.createElement("div");
+    digits.className = "digits";
+    digits.innerHTML =
+      '<div><b class="d">00</b><span class="u-d"></span></div>' +
+      '<div><b class="h">00</b><span class="u-h"></span></div>' +
+      '<div><b class="m">00</b><span class="u-m"></span></div>' +
+      '<div><b class="s">00</b><span class="u-s"></span></div>';
+    $(".u-d", digits).textContent = t("unit.days");
+    $(".u-h", digits).textContent = t("unit.hours");
+    $(".u-m", digits).textContent = t("unit.mins");
+    $(".u-s", digits).textContent = t("unit.secs");
+    el.appendChild(digits);
+
+    var bar = document.createElement("div");
+    bar.className = "bar";
+    var fill = document.createElement("i");
+    bar.appendChild(fill);
+    el.appendChild(bar);
+
+    var foot = document.createElement("div");
+    foot.className = "foot";
+    var pct = document.createElement("span");
+    pct.className = "pct";
+    pct.textContent = "0%";
+    var note = document.createElement("span");
+    note.className = "note";
+    foot.appendChild(pct);
+    foot.appendChild(note);
+    el.appendChild(foot);
+
+    if (hasItem && item.link) {
+      var buy = document.createElement("a");
+      buy.className = "buy";
+      buy.href = item.link;
+      buy.target = "_blank";
+      buy.rel = "noopener noreferrer";
+      buy.textContent = t("card.buy") + " ↗";
+      el.appendChild(buy);
+    }
 
     refs.set(item.id, {
       el: el,
       d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
-      bar: $(".bar i", el), pct: $(".pct", el), note: $(".note", el)
+      bar: fill, pct: pct, note: note
     });
     return el;
   }
@@ -988,6 +1233,8 @@
 
   lang = detectLang();
   selectedTz = loadSavedTz();
+  applyShopLinks();
+  refreshShopMeta();
   applyLang();
   window.setInterval(tick, TICK_MS);
   fetchRemote();
