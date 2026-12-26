@@ -164,7 +164,15 @@ function getSheet_() {
   } else {
     ensureHeaders_(sh);
   }
+  ensurePriceNoteText_(sh);
   return sh;
+}
+
+function ensurePriceNoteText_(sh) {
+  var noteCol = SHEET_HEADERS.indexOf("priceNote") + 1;
+  if (noteCol < 1) return;
+  var col = sh.getRange(1, noteCol, Math.max(sh.getMaxRows(), 1), 1);
+  if (col.getNumberFormat() !== "@") col.setNumberFormat("@");
 }
 
 function ensureHeaders_(sh) {
