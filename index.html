@@ -275,6 +275,22 @@
     border: 1px dashed #2a2a38; border-radius: 14px; font-size: 14px;
   }
 
+  .loading {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 4px 0 0; padding: 28px 18px; text-align: center; color: var(--muted);
+    border: 1px dashed #2a2a38; border-radius: 14px; font-size: 14px;
+  }
+  .loading[hidden] { display: none; }
+  .loading .spinner {
+    width: 16px; height: 16px; flex: 0 0 auto; border-radius: 50%;
+    border: 2px solid #2a2a38; border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .loading .spinner { animation-duration: 2.4s; }
+  }
+
   .tz-note { margin: -4px 0 0; text-align: center; color: var(--muted); font-size: 12px; opacity: 0.85; }
 
   /* ---------------------------- timezone modal -------------------------- */
@@ -378,8 +394,12 @@
     </div>
   </section>
 
+  <div class="loading" id="loading" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="loading-text" data-i18n="loading">Đang tải dữ liệu, đợi chút…</span>
+  </div>
   <section class="date-groups" id="list" aria-live="polite"></section>
-  <p class="empty" id="empty" data-i18n="empty">Chưa có mốc nào.</p>
+  <p class="empty" id="empty" hidden data-i18n="empty">Chưa có mốc nào.</p>
   <p class="tz-note" data-i18n="hint.tz">Giờ và ngày tính theo thiết bị của bạn — mở bằng máy nào thì theo múi giờ máy đó.</p>
 
 </div>
@@ -421,6 +441,8 @@
       "app.h1": "Đếm ngược thời gian",
       "app.sub": "Lịch đếm ngược & đợt mở bán của /RedZyo",
       "empty": "Chưa có mốc nào.",
+      "loading": "Đang tải dữ liệu, đợi chút…",
+      "load.error": "Không tải được dữ liệu, đang thử lại…",
       "hint.tz": "Mặc định theo múi giờ máy bạn — bấm nhãn múi giờ để xem giờ toàn thế giới và đổi vùng.",
       "tz.title": "Múi giờ thế giới",
       "tz.hint": "Chọn múi giờ để xem đồng hồ và giờ kết thúc theo vùng đó. Mặc định tự động theo máy của bạn.",
@@ -455,6 +477,8 @@
       "app.h1": "Countdown Timer",
       "app.sub": "Drop schedule & countdowns for /RedZyo",
       "empty": "No timers yet.",
+      "loading": "Loading data, please wait…",
+      "load.error": "Couldn't load data, retrying…",
       "hint.tz": "Defaults to your device time zone — click the time zone badge to view world clocks and switch zones.",
       "tz.title": "World time zones",
       "tz.hint": "Pick a time zone to view the clock and end times in that region. Defaults to your device automatically.",
@@ -527,6 +551,10 @@
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var listEl = $("#list");
   var emptyEl = $("#empty");
+  var loadingEl = $("#loading");
+  var loadingTextEl = $("#loading-text");
+  var loaded = false;
+  var loadFailed = false;
   var clockTimeEl = $("#clock-time");
   var clockDateEl = $("#clock-date");
   var clockTzEl = $("#clock-tz");
@@ -559,6 +587,14 @@
   }
 
   function locale() { return lang === "vi" ? "vi-VN" : "en-US"; }
+
+  function updateLoadingUi() {
+    if (!loadingEl) return;
+    loadingEl.hidden = loaded;
+    if (loadingTextEl && !loaded) {
+      loadingTextEl.textContent = loadFailed ? t("load.error") : t("loading");
+    }
+  }
   function pad(n) { return String(n).padStart(2, "0"); }
 
   function uid() {
@@ -1171,8 +1207,9 @@
     }
     listEl.appendChild(frag);
 
-    emptyEl.hidden = timers.length > 0;
-    if (timers.length === 0) emptyEl.textContent = t("empty");
+    emptyEl.hidden = timers.length > 0 || !loaded;
+    if (timers.length === 0 && loaded) emptyEl.textContent = t("empty");
+    updateLoadingUi();
     tick();
   }
 
@@ -1242,12 +1279,19 @@
       .then(function (data) {
         window.clearTimeout(guard);
         busy = false;
-        if (!data || data.ok !== true || !Array.isArray(data.items)) return;
+        if (!data || data.ok !== true || !Array.isArray(data.items)) {
+          if (!loaded) { loadFailed = true; updateLoadingUi(); }
+          return;
+        }
+        var wasLoaded = loaded;
+        loaded = true;
+        loadFailed = false;
+        updateLoadingUi();
         var next = normalizeList(data.items);
         var nextSiteTz = data.settings && typeof data.settings === "object" ? String(data.settings.timezone || "").trim() : "";
         if (nextSiteTz && !isValidTz(nextSiteTz)) nextSiteTz = "";
         var sig = JSON.stringify({ items: next, siteTz: nextSiteTz });
-        if (sig !== lastSig) {
+        if (sig !== lastSig || !wasLoaded) {
           lastSig = sig;
           timers = next;
           siteTz = nextSiteTz;
@@ -1257,6 +1301,7 @@
       .catch(function () {
         window.clearTimeout(guard);
         busy = false;
+        if (!loaded) { loadFailed = true; updateLoadingUi(); }
       });
   }
 
@@ -1283,6 +1328,7 @@
       b.setAttribute("aria-pressed", b.getAttribute("data-lang") === lang ? "true" : "false");
     });
     updateTzUi();
+    updateLoadingUi();
     render();
     if (tzModalEl && !tzModalEl.hidden) renderTzList();
   }
