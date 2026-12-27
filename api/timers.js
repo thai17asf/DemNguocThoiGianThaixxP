@@ -9,8 +9,13 @@ const ADMIN_PASS = process.env.ADMIN_PASS || "thaixxp";
 const ADMIN_PASS_LEGACY = process.env.ADMIN_PASS_LEGACY || "thaixxp@@";
 const MAX_BODY = 128 * 1024;
 const UPSTREAM_TIMEOUT_MS = 20000;
+const PRICE_CACHE_TTL_MS = 30000;
+const PRICE_RETRY_MS = 15000;
+const PRICE_FETCH_TIMEOUT_MS = 4000;
+const PRICE_CACHE_MAX = 500;
 const SHOP_USER_ID = "663080719";
 const SHOP_GROUP_ID = "755606868";
+const priceCache = new Map();
 
 function validTz(tz) {
   if (typeof tz !== "string") return false;
@@ -172,6 +177,72 @@ async function shopMeta() {
   };
 }
 
+async function fetchAssetPrice(id) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), PRICE_FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch("https://economy.roblox.com/v2/assets/" + id + "/details", {
+      method: "GET", redirect: "follow", signal: ctrl.signal
+    });
+    if (!res.ok) return undefined;
+    const detail = await res.json().catch(() => null);
+    if (!detail || typeof detail !== "object") return undefined;
+    if (typeof detail.PriceInRobux === "number") return detail.PriceInRobux;
+    if (detail.IsForSale === true) return 0;
+    return null;
+  } catch (e) {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function cacheAssetPrice(id, price) {
+  const now = Date.now();
+  priceCache.set(id, { price, at: now, ok: price !== undefined });
+  if (priceCache.size > PRICE_CACHE_MAX) {
+    for (const [key, entry] of priceCache) {
+      if (now - entry.at > PRICE_CACHE_TTL_MS) priceCache.delete(key);
+    }
+    while (priceCache.size > PRICE_CACHE_MAX) {
+      const oldest = priceCache.keys().next().value;
+      if (oldest === undefined) break;
+      priceCache.delete(oldest);
+    }
+  }
+}
+
+// The sheet stores price only when an item is saved/scanned. Merge live Roblox
+// prices here so admin and public pages update without re-scanning.
+async function refreshItemPrices(items) {
+  if (!Array.isArray(items) || !items.length) return items;
+  const now = Date.now();
+  const ids = [];
+  const seen = new Set();
+  for (const item of items) {
+    if (!item || typeof item !== "object") continue;
+    const id = assetIdFrom(item.assetId || "");
+    if (!id || seen.has(id)) continue;
+    const cached = priceCache.get(id);
+    const fresh = cached && now - cached.at < (cached.ok ? PRICE_CACHE_TTL_MS : PRICE_RETRY_MS);
+    if (fresh) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  if (ids.length) {
+    const results = await Promise.all(ids.map((id) => fetchAssetPrice(id).then((price) => [id, price])));
+    for (const [id, price] of results) cacheAssetPrice(id, price);
+  }
+  return items.map((item) => {
+    if (!item || typeof item !== "object") return item;
+    const id = assetIdFrom(item.assetId || "");
+    if (!id) return item;
+    const cached = priceCache.get(id);
+    if (!cached || !cached.ok) return item;
+    return Object.assign({}, item, { price: cached.price });
+  });
+}
+
 async function listItems() {
   const url = APPS_SCRIPT_URL + (APPS_SCRIPT_URL.includes("?") ? "&" : "?") + "action=list&t=" + Date.now();
   const data = await fetchJson(url, { method: "GET", redirect: "follow" });
@@ -234,6 +305,7 @@ module.exports = async function handler(req, res) {
         return;
       }
       const out = await listItems();
+      out.items = await refreshItemPrices(out.items);
       send(res, 200, out);
       return;
     }
@@ -276,6 +348,7 @@ module.exports = async function handler(req, res) {
 
     if (action === "list") {
       const out = await listItems();
+      out.items = await refreshItemPrices(out.items);
       send(res, 200, out);
       return;
     }
@@ -313,6 +386,7 @@ module.exports = async function handler(req, res) {
     }
 
     const out = await mutate(body);
+    out.items = await refreshItemPrices(out.items);
     send(res, 200, out);
   } catch (err) {
     if (err && err.code === "upstream_error") {
