@@ -266,7 +266,7 @@
     font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
     padding: 4px 9px; border-radius: 999px;
     background: rgba(8, 8, 11, 0.84); border: 1px solid rgba(87, 230, 165, 0.45);
-    color: var(--ok); backdrop-filter: blur(4px);
+    color: var(--ok);
   }
   .price.free { color: var(--ok); }
   .price.off { color: #ffb3ba; border-color: rgba(255, 93, 115, 0.45); }
@@ -375,7 +375,7 @@
   body.tz-open { overflow: hidden; }
 
   .tz-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; }
-  .tz-backdrop { position: absolute; inset: 0; background: rgba(3, 3, 6, 0.74); backdrop-filter: blur(3px); }
+  .tz-backdrop { position: absolute; inset: 0; background: rgba(3, 3, 6, 0.82); }
   .tz-dialog {
     position: relative; width: min(580px, 100%); max-height: min(80vh, 760px);
     display: flex; flex-direction: column; gap: 10px;
@@ -535,7 +535,7 @@
   var TZ_KEY = "dem-nguoc:tz";
   var SHOP_CACHE_KEY = "dem-nguoc:shop";
   var SHOP_TTL_MS = 12 * 60 * 60 * 1000;
-  var TICK_MS = 250;
+  var TICK_MS = 1000;
   var POLL_MS = 30000;
 
   var I18N = {
@@ -909,6 +909,27 @@
     return "GMT" + sign + Math.floor(abs / 60) + (abs % 60 ? ":" + pad(abs % 60) : "");
   }
 
+  var tzMinuteCache = { bucket: -1, off: {}, hm: {} };
+  function tzCacheFor(now) {
+    var b = Math.floor(now / 60000);
+    if (tzMinuteCache.bucket !== b) {
+      tzMinuteCache.bucket = b;
+      tzMinuteCache.off = {};
+      tzMinuteCache.hm = {};
+    }
+    return tzMinuteCache;
+  }
+  function cachedOffsetLabel(now, z) {
+    var c = tzCacheFor(now).off;
+    if (!Object.prototype.hasOwnProperty.call(c, z)) c[z] = tzOffsetLabel(now, z);
+    return c[z];
+  }
+  function cachedHmClock(now, z) {
+    var c = tzCacheFor(now).hm;
+    if (!Object.prototype.hasOwnProperty.call(c, z)) c[z] = fmtShortClock(now, z);
+    return c[z];
+  }
+
   function fmtFull(ts, tz) {
     var p = tzParts(ts, tz);
     return pad(p.hour) + ":" + pad(p.minute) +
@@ -925,12 +946,23 @@
     return pad(p.hour) + ":" + pad(p.minute);
   }
 
+  var weekdayFmtCache = {};
   function fmtWeekday(ts) {
+    var key = locale() + "|" + effectiveTz();
+    var fmt = weekdayFmtCache[key];
+    if (!fmt) {
+      try {
+        fmt = new Intl.DateTimeFormat(locale(), {
+          weekday: "long", day: "2-digit", month: "2-digit", year: "numeric",
+          timeZone: effectiveTz()
+        });
+        weekdayFmtCache[key] = fmt;
+      } catch (e) {
+        return fmtFull(ts);
+      }
+    }
     try {
-      return new Intl.DateTimeFormat(locale(), {
-        weekday: "long", day: "2-digit", month: "2-digit", year: "numeric",
-        timeZone: effectiveTz()
-      }).format(new Date(ts));
+      return fmt.format(new Date(ts));
     } catch (e) {
       return fmtFull(ts);
     }
@@ -1024,7 +1056,7 @@
     var shown = 0;
     var autoTitle = t("tz.auto");
     var autoSub = t("tz.autoSub", { zone: autoTz.replace(/_/g, " ") });
-    var autoOff = tzOffsetLabel(now, autoTz);
+    var autoOff = cachedOffsetLabel(now, autoTz);
     var autoHay = foldText("auto tu dong may device " + autoTz + " " + autoTz.replace(/[\/_]/g, " ") + " " + autoOff);
 
     function push(row) {
@@ -1035,17 +1067,17 @@
     }
 
     if (!q || autoHay.indexOf(q) !== -1) {
-      push(buildTzRow("", autoTitle, autoSub, fmtShortClock(now, autoTz), autoOff, !selectedTz, autoHay));
+      push(buildTzRow("", autoTitle, autoSub, cachedHmClock(now, autoTz), autoOff, !selectedTz, autoHay));
     }
 
     var zones = zoneList();
     for (var i = 0; i < zones.length; i++) {
       var z = zones[i];
-      var off = tzOffsetLabel(now, z);
+      var off = cachedOffsetLabel(now, z);
       var hay = tzRowHaystack(z, off);
       if (q && hay.indexOf(q) === -1) continue;
       var sub = (siteTz && z === siteTz) ? t("tz.system") : "";
-      push(buildTzRow(z, z.replace(/_/g, " "), sub, fmtShortClock(now, z), off, selectedTz === z, hay));
+      push(buildTzRow(z, z.replace(/_/g, " "), sub, cachedHmClock(now, z), off, selectedTz === z, hay));
     }
 
     tzListEl.appendChild(frag);
@@ -1062,8 +1094,8 @@
       var z = row.dataset.tz || autoTz;
       var timeEl = row.querySelector(".tz-row-time");
       var offEl = row.querySelector(".tz-row-off");
-      if (timeEl) timeEl.textContent = fmtShortClock(now, z);
-      if (offEl && !row.classList.contains("active")) offEl.textContent = tzOffsetLabel(now, z);
+      if (timeEl) timeEl.textContent = cachedHmClock(now, z);
+      if (offEl && !row.classList.contains("active")) offEl.textContent = cachedOffsetLabel(now, z);
     }
   }
 
@@ -1341,19 +1373,30 @@
       refs.set(item.id, {
         el: el,
         d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
-        bar: fill, pct: pct, note: note
+        bar: fill, pct: pct, note: note,
+        done: undefined, soon: undefined,
+        last: {}
       });
     }
     return el;
   }
 
+  var dayFmtCache = {};
   function fmtDayShort(key) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ""));
     if (!m) return String(key || "");
+    var ck = locale();
+    var fmt = dayFmtCache[ck];
+    if (!fmt) {
+      try {
+        fmt = new Intl.DateTimeFormat(locale(), {
+          weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC"
+        });
+        dayFmtCache[ck] = fmt;
+      } catch (e) { return key; }
+    }
     try {
-      return new Intl.DateTimeFormat(locale(), {
-        weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC"
-      }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)));
+      return fmt.format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)));
     } catch (e) { return key; }
   }
 
@@ -1470,6 +1513,39 @@
     dayCardsGridEl.appendChild(frag);
   }
 
+  function dayItemRank(item, now) {
+    if (item.noTime) return 0;
+    return item.end <= now ? 2 : 1;
+  }
+
+  function sortDayItems(items) {
+    var now = Date.now();
+    return items.slice().sort(function (a, b) {
+      var ra = dayItemRank(a, now), rb = dayItemRank(b, now);
+      if (ra !== rb) return ra - rb;
+      if (ra === 2) return b.end - a.end || b.created - a.created;
+      if (ra === 1) return a.end - b.end || a.created - b.created;
+      return a.created - b.created;
+    });
+  }
+
+  function reorderDayGrid() {
+    if (!dayItemsEl || !dayOpenKey) return;
+    var grp = dayMap[dayOpenKey];
+    var grid = $(".grid", dayItemsEl);
+    if (!grp || !grid) return;
+    var ordered = sortDayItems(grp.items);
+    var byId = {};
+    var children = grid.children;
+    for (var i = 0; i < children.length; i++) {
+      if (children[i].dataset && children[i].dataset.id) byId[children[i].dataset.id] = children[i];
+    }
+    for (var j = 0; j < ordered.length; j++) {
+      var el = byId[ordered[j].id];
+      if (el) grid.appendChild(el);
+    }
+  }
+
   function renderDayModal() {
     if (!dayModalEl || !dayOpenKey) return;
     var grp = dayMap[dayOpenKey];
@@ -1481,7 +1557,8 @@
     dayItemsEl.textContent = "";
     var grid = document.createElement("div");
     grid.className = "grid";
-    for (var i = 0; i < grp.items.length; i++) grid.appendChild(buildCard(grp.items[i]));
+    var ordered = sortDayItems(grp.items);
+    for (var i = 0; i < ordered.length; i++) grid.appendChild(buildCard(ordered[i]));
     dayItemsEl.appendChild(grid);
 
     var idx = dayKeys.indexOf(dayOpenKey);
@@ -1531,15 +1608,36 @@
     tick();
   }
 
+  var lastClockText = "";
+  var lastClockDateKey = "";
+  var lastTzBadge = "";
+  var lastTitle = "";
+
   function tick() {
     var now = Date.now();
-    clockTimeEl.textContent = fmtClock(now);
-    clockDateEl.textContent = fmtWeekday(now);
-    clockTzEl.textContent = tzBadge(now);
+    var p = tzParts(now);
+    var clockText = pad(p.hour) + ":" + pad(p.minute) + ":" + pad(p.second);
+    if (clockText !== lastClockText) {
+      lastClockText = clockText;
+      clockTimeEl.textContent = clockText;
+    }
+    var dateKeyNow = lang + "|" + p.year + "-" + pad(p.month) + "-" + pad(p.day);
+    if (dateKeyNow !== lastClockDateKey) {
+      lastClockDateKey = dateKeyNow;
+      clockDateEl.textContent = fmtWeekday(now);
+    }
+    var tzMins = Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(now / 1000) * 1000) / 60000);
+    var absMins = Math.abs(tzMins);
+    var badgeText = tzZoneName() + " · GMT" + (tzMins < 0 ? "-" : "+") + Math.floor(absMins / 60) + (absMins % 60 ? ":" + pad(absMins % 60) : "");
+    if (badgeText !== lastTzBadge) {
+      lastTzBadge = badgeText;
+      clockTzEl.textContent = badgeText;
+    }
     if (tzModalEl && !tzModalEl.hidden && now - tzLastRefresh >= 15000) refreshTzRowTimes();
 
     var nextName = "";
     var nextLeft = Infinity;
+    var orderChanged = false;
 
     for (var i = 0; i < timers.length; i++) {
       var item = timers[i];
@@ -1551,39 +1649,77 @@
       var ms = Math.abs(left);
 
       var sec = Math.floor(ms / 1000);
-      r.d.textContent = pad(Math.floor(sec / 86400));
-      r.h.textContent = pad(Math.floor((sec % 86400) / 3600));
-      r.m.textContent = pad(Math.floor((sec % 3600) / 60));
-      r.s.textContent = pad(sec % 60);
+      var td = pad(Math.floor(sec / 86400));
+      var th = pad(Math.floor((sec % 86400) / 3600));
+      var tm = pad(Math.floor((sec % 3600) / 60));
+      var ts = pad(sec % 60);
+      var c = r.last;
+      if (c.d !== td) { c.d = td; r.d.textContent = td; }
+      if (c.h !== th) { c.h = th; r.h.textContent = th; }
+      if (c.m !== tm) { c.m = tm; r.m.textContent = tm; }
+      if (c.s !== ts) { c.s = ts; r.s.textContent = ts; }
 
       var span = Math.max(1, item.end - item.start);
       var pct = Math.max(0, Math.min(100, ((now - item.start) / span) * 100));
 
+      if (r.done !== undefined && done && !r.done) orderChanged = true;
+      if (r.done !== done) {
+        r.done = done;
+        r.el.classList.toggle("done", done);
+        if (done) r.el.classList.remove("soon");
+      }
+      var soon = !done && left <= 10 * 60 * 1000;
+      if (r.soon !== soon) {
+        r.soon = soon;
+        r.el.classList.toggle("soon", soon);
+      }
+
       if (done) {
-        r.el.classList.add("done");
-        r.el.classList.remove("soon");
-        r.bar.style.width = "100%";
-        r.pct.textContent = "100%";
-        r.note.textContent = t("note.done", { v: human(ms) });
+        if (c.barw !== "100%") { c.barw = "100%"; r.bar.style.width = "100%"; }
+        if (c.pct !== "100%") { c.pct = "100%"; r.pct.textContent = "100%"; }
+        var doneNote = t("note.done", { v: human(ms) });
+        if (c.note !== doneNote) { c.note = doneNote; r.note.textContent = doneNote; }
       } else {
-        r.el.classList.remove("done");
-        r.bar.style.width = pct.toFixed(2) + "%";
-        r.pct.textContent = Math.floor(pct) + "%";
-        r.note.textContent = t("note.left", { v: human(left) });
-        r.el.classList.toggle("soon", left <= 10 * 60 * 1000);
+        var barW = pct.toFixed(2) + "%";
+        if (c.barw !== barW) { c.barw = barW; r.bar.style.width = barW; }
+        var pctText = Math.floor(pct) + "%";
+        if (c.pct !== pctText) { c.pct = pctText; r.pct.textContent = pctText; }
+        var leftNote = t("note.left", { v: human(left) });
+        if (c.note !== leftNote) { c.note = leftNote; r.note.textContent = leftNote; }
         if (left < nextLeft) { nextLeft = left; nextName = item.name; }
       }
     }
 
-    document.title = nextName
+    if (orderChanged) reorderDayGrid();
+
+    var titleText = nextName
       ? pad(Math.floor(nextLeft / 3600000)) + ":" +
         pad(Math.floor((nextLeft % 3600000) / 60000)) + ":" +
         pad(Math.floor((nextLeft % 60000) / 1000)) + " · " + nextName
       : t("app.title");
+    if (titleText !== lastTitle) {
+      lastTitle = titleText;
+      document.title = titleText;
+    }
+  }
+
+  function dataSig(items, siteTz, covers) {
+    var parts = [siteTz || "", String(items.length)];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      parts.push(it.id, it.name, it.start, it.end, it.created, it.assetId, it.link, it.image, it.price, it.priceNote, it.archived, it.noTime);
+    }
+    var keys = Object.keys(covers || {}).sort();
+    parts.push("covers", String(keys.length));
+    for (var j = 0; j < keys.length; j++) {
+      var v = String(covers[keys[j]] || "");
+      parts.push(keys[j], String(v.length), v.slice(0, 24), v.slice(-24));
+    }
+    return parts.join("|");
   }
 
   function fetchRemote() {
-    if (busy) return;
+    if (busy || document.hidden) return;
     busy = true;
     var ctrl = typeof AbortController === "function" ? new AbortController() : null;
     var guard = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 35000);
@@ -1611,7 +1747,7 @@
         if (nextSiteTz && !isValidTz(nextSiteTz)) nextSiteTz = "";
         var hasCovers = !!(rawSettings && Object.prototype.hasOwnProperty.call(rawSettings, "covers") && rawSettings.covers && typeof rawSettings.covers === "object");
         var nextCovers = hasCovers ? normalizeCovers(rawSettings.covers) : loadLocalCovers();
-        var sig = JSON.stringify({ items: next, siteTz: nextSiteTz, covers: nextCovers });
+        var sig = dataSig(next, nextSiteTz, nextCovers);
         if (sig !== lastSig || !wasLoaded) {
           lastSig = sig;
           timers = next;
