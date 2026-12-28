@@ -340,7 +340,9 @@
   .btn:active { transform: translateY(1px); }
   .btn.ghost { background: #14141c; border: 1px solid var(--line-2); color: var(--txt); font-weight: 550; }
   .btn.ghost:hover { border-color: var(--accent); background: #1a1a23; }
+  .btn.ghost.active { border-color: var(--accent); color: var(--txt); }
   .btn.small { padding: 8px 14px; min-height: 36px; font-size: 13px; }
+  .list-head { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; }
 
   @media (max-width: 560px) {
     body { padding: 16px 12px 56px; }
@@ -397,6 +399,9 @@
   <div class="loading" id="loading" role="status" aria-live="polite">
     <span class="spinner" aria-hidden="true"></span>
     <span id="loading-text" data-i18n="loading">Đang tải dữ liệu, đợi chút…</span>
+  </div>
+  <div class="list-head">
+    <button class="btn ghost small" type="button" id="btn-archive-toggle">Archive (0)</button>
   </div>
   <section class="date-groups" id="list" aria-live="polite"></section>
   <p class="empty" id="empty" hidden data-i18n="empty">Chưa có mốc nào.</p>
@@ -456,6 +461,10 @@
       "tz.system": "Múi giờ hệ thống (admin)",
       "meta.ends": "Kết thúc (giờ bạn):",
       "meta.priceUp": "Giá sẽ tăng",
+      "meta.raise": "Raise :",
+      "archive.count": "Kho lưu trữ ({n})",
+      "archive.activeCount": "Đang hiển thị ({n})",
+      "empty.archive": "Kho lưu trữ đang trống.",
       "group.created": "Ngày tạo",
       "meta.system": "Giờ hệ thống:",
       "meta.systemNone": "Múi giờ hệ thống chưa đặt",
@@ -492,6 +501,10 @@
       "tz.system": "System time zone (admin)",
       "meta.ends": "Ends (your time):",
       "meta.priceUp": "Price will increase",
+      "meta.raise": "Raise :",
+      "archive.count": "Archive ({n})",
+      "archive.activeCount": "Active ({n})",
+      "empty.archive": "Archive is empty.",
       "group.created": "Created",
       "meta.system": "System time:",
       "meta.systemNone": "System time zone not set",
@@ -570,6 +583,8 @@
   var tzRowRefs = [];
   var tzLastRefresh = 0;
   var timers = [];
+  var archiveToggleEl = $("#btn-archive-toggle");
+  var archiveMode = false;
   var busy = false;
   var lastSig = "";
 
@@ -1032,7 +1047,7 @@
     var seen = new Set();
     for (var i = 0; i < arr.length; i++) {
       var item = normalize(arr[i]);
-      if (!item || item.archived) continue;
+      if (!item) continue;
       if (seen.has(item.id)) item.id = uid();
       seen.add(item.id);
       out.push(item);
@@ -1101,7 +1116,7 @@
 
     var rise = document.createElement("p");
     rise.className = "meta rise";
-    rise.textContent = item.priceNote || t("meta.priceUp");
+    rise.textContent = item.priceNote ? t("meta.raise") + " " + item.priceNote : t("meta.priceUp");
     el.appendChild(rise);
 
     var siteMeta = document.createElement("p");
@@ -1162,24 +1177,43 @@
     return el;
   }
 
+  function updateArchiveToggle() {
+    if (!archiveToggleEl) return;
+    var archived = 0;
+    for (var i = 0; i < timers.length; i++) if (timers[i].archived) archived++;
+    if (archiveMode) {
+      archiveToggleEl.textContent = t("archive.activeCount", { n: timers.length - archived });
+      archiveToggleEl.classList.add("active");
+    } else {
+      archiveToggleEl.textContent = t("archive.count", { n: archived });
+      archiveToggleEl.classList.remove("active");
+    }
+  }
+
   function render() {
     timers.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
     listEl.textContent = "";
     refs.clear();
+    updateArchiveToggle();
+
+    var visible = [];
+    for (var v = 0; v < timers.length; v++) {
+      if (!!timers[v].archived === archiveMode) visible.push(timers[v]);
+    }
 
     var frag = document.createDocumentFragment();
     var groups = [];
     var byDate = {};
-    for (var i = 0; i < timers.length; i++) {
-      var key = dateKey(timers[i].created);
+    for (var i = 0; i < visible.length; i++) {
+      var key = dateKey(visible[i].created);
       var group = byDate[key];
       if (!group) {
-        group = { key: key, ts: timers[i].created, items: [] };
+        group = { key: key, ts: visible[i].created, items: [] };
         byDate[key] = group;
         groups.push(group);
       }
-      if (timers[i].created < group.ts) group.ts = timers[i].created;
-      group.items.push(timers[i]);
+      if (visible[i].created < group.ts) group.ts = visible[i].created;
+      group.items.push(visible[i]);
     }
     groups.sort(function (a, b) { return a.ts - b.ts || a.key.localeCompare(b.key); });
     for (var g = 0; g < groups.length; g++) {
@@ -1207,8 +1241,8 @@
     }
     listEl.appendChild(frag);
 
-    emptyEl.hidden = timers.length > 0 || !loaded;
-    if (timers.length === 0 && loaded) emptyEl.textContent = t("empty");
+    emptyEl.hidden = visible.length > 0 || !loaded;
+    if (visible.length === 0 && loaded) emptyEl.textContent = t(archiveMode ? "empty.archive" : "empty");
     updateLoadingUi();
     tick();
   }
@@ -1364,6 +1398,13 @@
     }
   });
 
+  if (archiveToggleEl) {
+    archiveToggleEl.addEventListener("click", function () {
+      archiveMode = !archiveMode;
+      render();
+      if (archiveToggleEl) archiveToggleEl.blur();
+    });
+  }
   if (clockTzEl) clockTzEl.addEventListener("click", openTzModal);
   if (tzModalEl) {
     tzModalEl.addEventListener("click", function (ev) {

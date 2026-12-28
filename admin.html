@@ -724,6 +724,7 @@
       "ok.deleted": "Đã xoá.",
       "meta.ends": "Kết thúc:",
       "meta.priceUp": "Giá sẽ tăng",
+      "meta.raise": "Raise :",
       "group.created": "Ngày tạo",
       "unit.days": "ngày",
       "unit.hours": "giờ",
@@ -820,6 +821,7 @@
       "ok.deleted": "Deleted.",
       "meta.ends": "Ends:",
       "meta.priceUp": "Price will increase",
+      "meta.raise": "Raise :",
       "group.created": "Created",
       "unit.days": "days",
       "unit.hours": "hours",
@@ -1879,7 +1881,7 @@
 
     var rise = document.createElement("p");
     rise.className = "meta rise";
-    rise.textContent = item.priceNote || t("meta.priceUp");
+    rise.textContent = item.priceNote ? t("meta.raise") + " " + item.priceNote : t("meta.priceUp");
     el.appendChild(rise);
 
     var digits = document.createElement("div");
