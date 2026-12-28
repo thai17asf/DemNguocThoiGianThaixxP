@@ -319,6 +319,16 @@
     font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
   }
 
+  .digits .updating-bar {
+    display: flex; grid-column: 1 / -1; min-height: 44px; align-items: center; justify-content: center;
+    padding: 8px 10px; text-align: center; border-radius: 10px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.25;
+    color: #8fc7ff; background: rgba(80, 150, 255, 0.10); border: 1px solid rgba(80, 150, 255, 0.30);
+  }
+  .card.updating { border-color: #24364f; }
+  .card.updating .digits > div { display: none; }
+  .card.updating .bar, .card.updating .foot, .card.updating .meta.ends, .card.updating .meta.site-meta { display: none; }
+
   .card.done { border-color: #3c222b; }
   .card.done .digits > div { display: none; }
   .card.done .digits .raise-done { display: flex; }
@@ -559,6 +569,7 @@
       "meta.priceUp": "Giá sẽ tăng",
       "meta.raise": "Raise :",
       "meta.raised": "Đã raise :",
+      "meta.updating": "Đang cập nhật thời gian",
       "archive.count": "Kho lưu trữ ({n})",
       "archive.activeCount": "Đang hiển thị ({n})",
       "empty.archive": "Kho lưu trữ đang trống.",
@@ -608,6 +619,7 @@
       "meta.priceUp": "Price will increase",
       "meta.raise": "Raise :",
       "meta.raised": "Raised :",
+      "meta.updating": "Awaiting Update",
       "archive.count": "Archive ({n})",
       "archive.activeCount": "Active ({n})",
       "empty.archive": "Archive is empty.",
@@ -1130,6 +1142,12 @@
     return (s === "1" || s === "true") ? 1 : 0;
   }
 
+  function cleanNoTime(v) {
+    if (v === true || v === 1) return 1;
+    var s = String(v == null ? "" : v).trim().toLowerCase();
+    return (s === "1" || s === "true") ? 1 : 0;
+  }
+
   function cleanRobloxLink(v) {
     var s = String(v == null ? "" : v).trim();
     return /^https:\/\/(www\.)?roblox\.com\/[^\s"'<>]*$/i.test(s) ? s : "";
@@ -1137,10 +1155,11 @@
 
   function normalize(raw) {
     if (!raw || typeof raw !== "object") return null;
-    var end = Number(raw.end);
-    if (!Number.isFinite(end)) return null;
-    var start = Number(raw.start);
-    if (!Number.isFinite(start) || start > end) start = end;
+    var noTime = cleanNoTime(raw.noTime);
+    var end = noTime ? 0 : Number(raw.end);
+    if (!noTime && !Number.isFinite(end)) return null;
+    var start = noTime ? 0 : Number(raw.start);
+    if (!noTime && (!Number.isFinite(start) || start > end)) start = end;
     var name = String(raw.name == null ? "" : raw.name).trim().slice(0, 80);
     var created = Number(raw.created);
     var assetId = cleanAssetId(raw.assetId);
@@ -1157,7 +1176,8 @@
       image: safeImgUrl(raw.image),
       price: cleanPrice(raw.price),
       priceNote: cleanPriceNote(raw.priceNote),
-      archived: cleanArchived(raw.archived)
+      archived: cleanArchived(raw.archived),
+      noTime: noTime
     };
   }
 
@@ -1197,7 +1217,9 @@
     el.className = "card";
     el.dataset.id = item.id;
     var hasItem = !!item.assetId;
+    var updating = !!item.noTime;
     if (hasItem) el.classList.add("has-item");
+    if (updating) el.classList.add("updating");
 
     var top = document.createElement("div");
     top.className = "card-top";
@@ -1240,19 +1262,23 @@
     el.appendChild(top);
 
     var meta = document.createElement("p");
-    meta.className = "meta";
-    meta.textContent = t("meta.ends") + " " + fmtFull(item.end) + " (" + tzOffsetLabel(item.end) + ")";
+    meta.className = "meta ends";
+    if (updating) {
+      meta.textContent = t("meta.updating");
+    } else {
+      meta.textContent = t("meta.ends") + " " + fmtFull(item.end) + " (" + tzOffsetLabel(item.end) + ")";
+    }
     el.appendChild(meta);
 
     var priceNow = robuxPriceText(item);
     var rise = document.createElement("p");
     rise.className = "meta rise";
-    rise.textContent = priceNow ? t("meta.raise") + " " + priceNow : t("meta.priceUp");
+    rise.textContent = item.priceNote ? t("meta.raise") + " " + item.priceNote : t("meta.priceUp");
     el.appendChild(rise);
 
     var siteMeta = document.createElement("p");
     siteMeta.className = "meta site-meta";
-    if (siteTz && siteTz !== effectiveTz()) {
+    if (!updating && siteTz && siteTz !== effectiveTz()) {
       siteMeta.textContent = t("meta.system") + " " + fmtFull(item.end, siteTz) +
         " · " + siteTz.replace(/_/g, " ") + " (" + tzOffsetLabel(item.end, siteTz) + ")";
     } else {
@@ -1262,37 +1288,27 @@
 
     var digits = document.createElement("div");
     digits.className = "digits";
-    digits.innerHTML =
-      '<div><b class="d">00</b><span class="u-d"></span></div>' +
-      '<div><b class="h">00</b><span class="u-h"></span></div>' +
-      '<div><b class="m">00</b><span class="u-m"></span></div>' +
-      '<div><b class="s">00</b><span class="u-s"></span></div>';
-    $(".u-d", digits).textContent = t("unit.days");
-    $(".u-h", digits).textContent = t("unit.hours");
-    $(".u-m", digits).textContent = t("unit.mins");
-    $(".u-s", digits).textContent = t("unit.secs");
-    var raiseDone = document.createElement("span");
-    raiseDone.className = "raise-done";
-    raiseDone.textContent = priceNow ? t("meta.raised") + " " + priceNow : t("meta.raised");
-    digits.appendChild(raiseDone);
+    if (updating) {
+      var upBar = document.createElement("span");
+      upBar.className = "updating-bar";
+      upBar.textContent = t("meta.updating");
+      digits.appendChild(upBar);
+    } else {
+      digits.innerHTML =
+        '<div><b class="d">00</b><span class="u-d"></span></div>' +
+        '<div><b class="h">00</b><span class="u-h"></span></div>' +
+        '<div><b class="m">00</b><span class="u-m"></span></div>' +
+        '<div><b class="s">00</b><span class="u-s"></span></div>';
+      $(".u-d", digits).textContent = t("unit.days");
+      $(".u-h", digits).textContent = t("unit.hours");
+      $(".u-m", digits).textContent = t("unit.mins");
+      $(".u-s", digits).textContent = t("unit.secs");
+      var raiseDone = document.createElement("span");
+      raiseDone.className = "raise-done";
+      raiseDone.textContent = priceNow ? t("meta.raised") + " " + priceNow : t("meta.raised");
+      digits.appendChild(raiseDone);
+    }
     el.appendChild(digits);
-
-    var bar = document.createElement("div");
-    bar.className = "bar";
-    var fill = document.createElement("i");
-    bar.appendChild(fill);
-    el.appendChild(bar);
-
-    var foot = document.createElement("div");
-    foot.className = "foot";
-    var pct = document.createElement("span");
-    pct.className = "pct";
-    pct.textContent = "0%";
-    var note = document.createElement("span");
-    note.className = "note";
-    foot.appendChild(pct);
-    foot.appendChild(note);
-    el.appendChild(foot);
 
     if (hasItem && item.link) {
       var buy = document.createElement("a");
@@ -1304,11 +1320,30 @@
       el.appendChild(buy);
     }
 
-    refs.set(item.id, {
-      el: el,
-      d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
-      bar: fill, pct: pct, note: note
-    });
+    if (!updating) {
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      var fill = document.createElement("i");
+      bar.appendChild(fill);
+      el.appendChild(bar);
+
+      var foot = document.createElement("div");
+      foot.className = "foot";
+      var pct = document.createElement("span");
+      pct.className = "pct";
+      pct.textContent = "0%";
+      var note = document.createElement("span");
+      note.className = "note";
+      foot.appendChild(pct);
+      foot.appendChild(note);
+      el.appendChild(foot);
+
+      refs.set(item.id, {
+        el: el,
+        d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
+        bar: fill, pct: pct, note: note
+      });
+    }
     return el;
   }
 

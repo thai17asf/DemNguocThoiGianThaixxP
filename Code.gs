@@ -4,14 +4,14 @@
  * Hướng dẫn từng bước nằm trong admin.html → mục "Hướng dẫn cài đặt".
  *
  * Cột trong sheet "Timers":
- *   A id | B name | C start | D end | E created | F assetId | G link | H image | I price | J priceNote | K archived
+ *   A id | B name | C start | D end | E created | F assetId | G link | H image | I price | J priceNote | K archived | L noTime
  * Sheet cũ 5 cột vẫn đọc được — thiếu cột nào thì tự thêm tiêu đề cột đó.
  */
 
 var SHEET_NAME = "Timers";
 var SETTINGS_SHEET = "Settings";
 var ADMIN_KEY = "doimatkhau";   // đổi mật khẩu ở đây, rồi dùng y hệt trong admin.html / config.js
-var SHEET_HEADERS = ["id", "name", "start", "end", "created", "assetId", "link", "image", "price", "priceNote", "archived"];
+var SHEET_HEADERS = ["id", "name", "start", "end", "created", "assetId", "link", "image", "price", "priceNote", "archived", "noTime"];
 var MAX_ITEMS = 300;
 var MAX_NAME_LEN = 80;
 var MAX_TZ_LEN = 64;
@@ -218,7 +218,8 @@ function itemRow_(item) {
     item.assetId || "", item.link || "", item.image || "",
     item.price == null ? "" : item.price,
     item.priceNote || "",
-    item.archived ? 1 : 0
+    item.archived ? 1 : 0,
+    item.noTime ? 1 : 0
   ];
 }
 
@@ -231,20 +232,21 @@ function readItems_(sh) {
   for (var i = 0; i < values.length; i++) {
     var r = values[i];
     var id = String(r[0] == null ? "" : r[0]).trim();
-    var end = toMs_(r[3]);
-    if (!id || !isFinite(end)) continue;
+    var noTime = cleanArchived_(r[11]);
+    var end = noTime ? 0 : toMs_(r[3]);
+    if (!id || (!noTime && !isFinite(end))) continue;
     if (seen[id]) { id = Utilities.getUuid(); }
     seen[id] = true;
-    var start = toMs_(r[2]);
-    if (!isFinite(start) || start > end) start = end;
+    var start = noTime ? 0 : toMs_(r[2]);
+    if (!noTime && (!isFinite(start) || start > end)) start = end;
     var created = toMs_(r[4]);
-    if (!isFinite(created)) created = end;
+    if (!isFinite(created)) created = noTime ? Date.now() : end;
     var name = String(r[1] == null ? "" : r[1]).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
-    var extra = cleanExtras_({ assetId: r[5], link: r[6], image: r[7], price: r[8], priceNote: r[9], archived: r[10] });
+    var extra = cleanExtras_({ assetId: r[5], link: r[6], image: r[7], price: r[8], priceNote: r[9], archived: r[10], noTime: r[11] });
     out.push({
       id: id, name: name, start: start, end: end, created: created,
       assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price,
-      priceNote: extra.priceNote, archived: extra.archived
+      priceNote: extra.priceNote, archived: extra.archived, noTime: extra.noTime
     });
   }
   out.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
@@ -297,26 +299,34 @@ function cleanExtras_(raw) {
     image: cleanImage_(raw.image),
     price: cleanPrice_(raw.price),
     priceNote: cleanPriceNote_(raw.priceNote),
-    archived: cleanArchived_(raw.archived)
+    archived: cleanArchived_(raw.archived),
+    noTime: cleanArchived_(raw.noTime)
   };
 }
 
 function sanitizeItem_(raw, makeId) {
   if (!raw || typeof raw !== "object") return null;
-  var end = toMs_(raw.end);
-  if (!isFinite(end)) return null;
-  var start = toMs_(raw.start);
-  if (!isFinite(start) || start > end) start = end;
+  var extra = cleanExtras_(raw);
+  var noTime = extra.noTime;
+  var end, start;
+  if (noTime) {
+    end = 0;
+    start = 0;
+  } else {
+    end = toMs_(raw.end);
+    if (!isFinite(end)) return null;
+    start = toMs_(raw.start);
+    if (!isFinite(start) || start > end) start = end;
+  }
   var created = toMs_(raw.created);
   if (!isFinite(created)) created = Date.now();
   var name = String(raw.name == null ? "" : raw.name).trim().slice(0, MAX_NAME_LEN) || "Bộ đếm";
   var id = String(raw.id == null ? "" : raw.id).trim().slice(0, 64);
   if (!id && makeId) id = Utilities.getUuid();
-  var extra = cleanExtras_(raw);
   return {
     id: id, name: name, start: start, end: end, created: created,
     assetId: extra.assetId, link: extra.link, image: extra.image, price: extra.price,
-    priceNote: extra.priceNote, archived: extra.archived
+    priceNote: extra.priceNote, archived: extra.archived, noTime: extra.noTime
   };
 }
 

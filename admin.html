@@ -87,9 +87,15 @@
   }
 
   .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  .timer-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .price-note-field { grid-column: 1 / -1; }
+  @media (max-width: 1100px) {
+    .timer-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 
   .field { display: grid; gap: 6px; min-width: 0; }
+  .no-time-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .no-time-row .btn.active { border-color: var(--accent); color: var(--txt); background: #241a1e; }
 
   label {
     font-size: 11.5px; letter-spacing: 0.09em; text-transform: uppercase;
@@ -99,10 +105,12 @@
   input, select, button { font: inherit; color: inherit; }
 
   input[type="text"], input[type="url"], input[type="number"], input[type="datetime-local"], select {
-    width: 100%; background: var(--card-2); border: 1px solid var(--line);
+    width: 100%; min-width: 0; max-width: 100%; background: var(--card-2); border: 1px solid var(--line);
     border-radius: 10px; padding: 11px 12px; min-height: 44px; color: var(--txt);
     outline: none; transition: border-color 0.15s, box-shadow 0.15s;
   }
+
+  select { text-overflow: ellipsis; }
 
   input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 59, 78, 0.18); }
 
@@ -221,6 +229,7 @@
   .cover-msg { margin: 0; min-height: 16px; font-size: 12px; color: var(--accent-2); }
 
   @media (max-width: 560px) {
+    .timer-fields { grid-template-columns: 1fr; }
     .day-cards-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
     .day-card { border-radius: 15px; }
     .day-card-date { font-size: 13.5px; }
@@ -294,6 +303,16 @@
     display: flex; justify-content: space-between; gap: 10px; margin-top: 9px;
     font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
   }
+
+  .digits .updating-bar {
+    display: flex; grid-column: 1 / -1; min-height: 44px; align-items: center; justify-content: center;
+    padding: 8px 10px; text-align: center; border-radius: 10px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.25;
+    color: #8fc7ff; background: rgba(80, 150, 255, 0.10); border: 1px solid rgba(80, 150, 255, 0.30);
+  }
+  .card.updating { border-color: #24364f; }
+  .card.updating .digits > div { display: none; }
+  .card.updating .bar, .card.updating .foot { display: none; }
 
   .card.done { border-color: #45233a; }
   .card.done .digits > div { display: none; }
@@ -530,13 +549,17 @@
       </div>
     </div>
 
-    <div class="fields">
+    <div class="no-time-row">
+      <button class="btn ghost small" type="button" id="btn-no-time" aria-pressed="false" data-i18n="form.noTime">Tắt thời gian — chỉ thêm quần áo</button>
+    </div>
+
+    <div class="fields timer-fields">
       <div class="field">
         <label for="name" data-i18n="form.name">Tên mốc</label>
         <input id="name" type="text" maxlength="80" data-i18n-ph="form.namePh" placeholder="Ví dụ: 72h từ 4:44 17/11">
       </div>
 
-      <div class="field">
+      <div class="field" id="field-mode">
         <label for="mode" data-i18n="form.mode">Cách tính</label>
         <select id="mode">
           <option value="duration" selected data-i18n="form.modeDuration">Số giờ từ mốc bắt đầu</option>
@@ -820,6 +843,9 @@
       "card.free": "Miễn phí",
       "card.offSale": "Ngừng bán",
       "card.noPrice": "Chưa có giá",
+      "form.noTime": "Tắt thời gian — chỉ thêm quần áo",
+      "form.noTimeOn": "Đang tắt thời gian — chỉ thêm quần áo",
+      "meta.updating": "Đang cập nhật thời gian",
       "form.submit": "Thêm bộ đếm",
       "edit.editing": "Đang sửa mốc",
       "edit.cancel": "Bỏ sửa",
@@ -939,6 +965,9 @@
       "card.free": "Free",
       "card.offSale": "Off sale",
       "card.noPrice": "No price",
+      "form.noTime": "Turn off time — clothes only",
+      "form.noTimeOn": "Time off — clothes only",
+      "meta.updating": "Awaiting Update",
       "form.submit": "Add timer",
       "edit.editing": "Editing timer",
       "edit.cancel": "Cancel edit",
@@ -1056,6 +1085,8 @@
   var siteStateEl = $("#site-state");
   var siteErrEl = $("#site-err");
   var linkEl = $("#item-link");
+  var noTimeBtn = $("#btn-no-time");
+  var chipsEl = $("#chips");
   var priceNoteEl = $("#price-note");
   var fetchBtn = $("#btn-fetch");
   var linkMsgEl = $("#link-msg");
@@ -1073,6 +1104,7 @@
   var tzRowRefs = [];
   var tzLastRefresh = 0;
   var editingId = null;
+  var noTimeMode = false;
   var archiveMode = false;
   var archiveBusy = false;
   var timers = [];
@@ -1527,6 +1559,12 @@
     return (s === "1" || s === "true") ? 1 : 0;
   }
 
+  function cleanNoTime(v) {
+    if (v === true || v === 1) return 1;
+    var s = String(v == null ? "" : v).trim().toLowerCase();
+    return (s === "1" || s === "true") ? 1 : 0;
+  }
+
   function cleanPriceNote(v) {
     var s = String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
     return s.slice(0, 120);
@@ -1571,10 +1609,11 @@
 
   function normalize(raw) {
     if (!raw || typeof raw !== "object") return null;
-    var end = Number(raw.end);
-    if (!Number.isFinite(end)) return null;
-    var start = Number(raw.start);
-    if (!Number.isFinite(start) || start > end) start = end;
+    var noTime = cleanNoTime(raw.noTime);
+    var end = noTime ? 0 : Number(raw.end);
+    if (!noTime && !Number.isFinite(end)) return null;
+    var start = noTime ? 0 : Number(raw.start);
+    if (!noTime && (!Number.isFinite(start) || start > end)) start = end;
     var name = String(raw.name == null ? "" : raw.name).trim().slice(0, 80);
     var created = Number(raw.created);
     var assetId = cleanAssetId(raw.assetId);
@@ -1591,7 +1630,8 @@
       image: safeImgUrl(raw.image),
       price: cleanPrice(raw.price),
       priceNote: cleanPriceNote(raw.priceNote),
-      archived: cleanArchived(raw.archived)
+      archived: cleanArchived(raw.archived),
+      noTime: noTime
     };
   }
 
@@ -2019,6 +2059,8 @@
     var el = document.createElement("article");
     el.className = "card";
     el.dataset.id = item.id;
+    var updating = !!item.noTime;
+    if (updating) el.classList.add("updating");
 
     var head = document.createElement("div");
     head.className = "card-head";
@@ -2073,54 +2115,67 @@
 
     var meta = document.createElement("p");
     meta.className = "meta";
-    meta.textContent = t("meta.ends") + " " + fmtFull(item.end) + " (" + tzOffsetLabel(item.end) + ")";
+    if (updating) {
+      meta.textContent = t("meta.updating");
+    } else {
+      meta.textContent = t("meta.ends") + " " + fmtFull(item.end) + " (" + tzOffsetLabel(item.end) + ")";
+    }
     el.appendChild(meta);
 
     var priceNow = robuxPriceText(item);
     var rise = document.createElement("p");
     rise.className = "meta rise";
-    rise.textContent = priceNow ? t("meta.raise") + " " + priceNow : t("meta.priceUp");
+    rise.textContent = item.priceNote ? t("meta.raise") + " " + item.priceNote : t("meta.priceUp");
     el.appendChild(rise);
 
     var digits = document.createElement("div");
     digits.className = "digits";
-    digits.innerHTML =
-      '<div><b class="d">00</b><span class="u-d"></span></div>' +
-      '<div><b class="h">00</b><span class="u-h"></span></div>' +
-      '<div><b class="m">00</b><span class="u-m"></span></div>' +
-      '<div><b class="s">00</b><span class="u-s"></span></div>';
-    $(".u-d", digits).textContent = t("unit.days");
-    $(".u-h", digits).textContent = t("unit.hours");
-    $(".u-m", digits).textContent = t("unit.mins");
-    $(".u-s", digits).textContent = t("unit.secs");
-    var raiseDone = document.createElement("span");
-    raiseDone.className = "raise-done";
-    raiseDone.textContent = priceNow ? t("meta.raised") + " " + priceNow : t("meta.raised");
-    digits.appendChild(raiseDone);
+    if (updating) {
+      var upBar = document.createElement("span");
+      upBar.className = "updating-bar";
+      upBar.textContent = t("meta.updating");
+      digits.appendChild(upBar);
+    } else {
+      digits.innerHTML =
+        '<div><b class="d">00</b><span class="u-d"></span></div>' +
+        '<div><b class="h">00</b><span class="u-h"></span></div>' +
+        '<div><b class="m">00</b><span class="u-m"></span></div>' +
+        '<div><b class="s">00</b><span class="u-s"></span></div>';
+      $(".u-d", digits).textContent = t("unit.days");
+      $(".u-h", digits).textContent = t("unit.hours");
+      $(".u-m", digits).textContent = t("unit.mins");
+      $(".u-s", digits).textContent = t("unit.secs");
+      var raiseDone = document.createElement("span");
+      raiseDone.className = "raise-done";
+      raiseDone.textContent = priceNow ? t("meta.raised") + " " + priceNow : t("meta.raised");
+      digits.appendChild(raiseDone);
+    }
     el.appendChild(digits);
 
-    var bar = document.createElement("div");
-    bar.className = "bar";
-    var fill = document.createElement("i");
-    bar.appendChild(fill);
-    el.appendChild(bar);
+    if (!updating) {
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      var fill = document.createElement("i");
+      bar.appendChild(fill);
+      el.appendChild(bar);
 
-    var foot = document.createElement("div");
-    foot.className = "foot";
-    var pct = document.createElement("span");
-    pct.className = "pct";
-    pct.textContent = "0%";
-    var note = document.createElement("span");
-    note.className = "note";
-    foot.appendChild(pct);
-    foot.appendChild(note);
-    el.appendChild(foot);
+      var foot = document.createElement("div");
+      foot.className = "foot";
+      var pct = document.createElement("span");
+      pct.className = "pct";
+      pct.textContent = "0%";
+      var note = document.createElement("span");
+      note.className = "note";
+      foot.appendChild(pct);
+      foot.appendChild(note);
+      el.appendChild(foot);
 
-    refs.set(item.id, {
-      el: el,
-      d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
-      bar: fill, pct: pct, note: note
-    });
+      refs.set(item.id, {
+        el: el,
+        d: $(".d", el), h: $(".h", el), m: $(".m", el), s: $(".s", el),
+        bar: fill, pct: pct, note: note
+      });
+    }
     return el;
   }
 
@@ -2525,10 +2580,15 @@
     } : null;
     applyPreview(itemMeta);
     setLinkMsg("");
-    modeEl.value = "end";
-    syncMode();
-    endEl.value = toInputValue(item.end);
-    startEl.value = toInputValue(item.start);
+    if (item.noTime) {
+      setNoTimeMode(true);
+    } else {
+      setNoTimeMode(false);
+      modeEl.value = "end";
+      syncMode();
+      endEl.value = toInputValue(item.end);
+      startEl.value = toInputValue(item.start);
+    }
 
     editBanner.hidden = false;
     submitBtn.textContent = t("edit.save");
@@ -2548,6 +2608,7 @@
     itemMeta = null;
     applyPreview(null);
     setLinkMsg("");
+    setNoTimeMode(false);
     modeEl.value = "duration";
     syncMode();
     startEl.value = toInputValue(Date.now());
@@ -2578,9 +2639,31 @@
 
   function syncMode() {
     var isDuration = modeEl.value === "duration";
-    $("#field-start").hidden = !isDuration;
-    $("#field-hours").hidden = !isDuration;
-    $("#field-end").hidden = isDuration;
+    var off = noTimeMode;
+    $("#field-mode").hidden = off;
+    $("#field-start").hidden = off || !isDuration;
+    $("#field-hours").hidden = off || !isDuration;
+    $("#field-end").hidden = off || isDuration;
+    if (chipsEl) chipsEl.hidden = off;
+  }
+
+  function syncNoTimeButton() {
+    if (!noTimeBtn) return;
+    noTimeBtn.classList.toggle("active", noTimeMode);
+    noTimeBtn.setAttribute("aria-pressed", noTimeMode ? "true" : "false");
+    noTimeBtn.textContent = t(noTimeMode ? "form.noTimeOn" : "form.noTime");
+  }
+
+  function setNoTimeMode(on) {
+    noTimeMode = !!on;
+    syncNoTimeButton();
+    syncMode();
+  }
+
+  if (noTimeBtn) {
+    noTimeBtn.addEventListener("click", function () {
+      setNoTimeMode(!noTimeMode);
+    });
   }
 
   modeEl.addEventListener("change", syncMode);
@@ -2625,7 +2708,10 @@
     var name = nameEl.value.trim() || (itemMeta ? itemMeta.name : "") || t("default.name");
     var start, end;
 
-    if (modeEl.value === "duration") {
+    if (noTimeMode) {
+      start = 0;
+      end = 0;
+    } else if (modeEl.value === "duration") {
       var hours = parseFloat(hoursEl.value);
       if (!Number.isFinite(hours) || hours <= 0) { flash(t("err.hours")); return; }
       if (hours > 24 * 365 * 50) { flash(t("err.hoursBig")); return; }
@@ -2654,7 +2740,7 @@
     var item = {
       id: isEdit ? editId : uid(),
       name: name.slice(0, 80),
-      start: Math.min(start, end),
+      start: noTimeMode ? 0 : Math.min(start, end),
       end: end,
       created: existing && Number.isFinite(existing.created) ? existing.created : Date.now(),
       assetId: meta ? meta.assetId : "",
@@ -2662,7 +2748,8 @@
       image: meta ? meta.imageUrl : "",
       price: meta ? meta.price : null,
       priceNote: wantedNote,
-      archived: existing && existing.archived ? 1 : 0
+      archived: existing && existing.archived ? 1 : 0,
+      noTime: noTimeMode ? 1 : 0
     };
     var payload = isEdit
       ? { action: "update", id: editId, item: item }
@@ -2685,6 +2772,7 @@
       } else if (archiveMode) {
         archiveMode = false;
       }
+      setNoTimeMode(false);
       nameEl.value = "";
       priceNoteEl.value = "";
       resetLookupUi();
@@ -2827,6 +2915,7 @@
     });
 
     if (!editingId) submitBtn.textContent = t("form.submit");
+    syncNoTimeButton();
     if (!fetching) fetchBtn.textContent = t("form.fetch");
     if (itemMeta) applyPreview(itemMeta);
     setGateBusy(gateSubmitEl.disabled);
