@@ -275,10 +275,10 @@
   }
 
   .digits .raise-done {
-    display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
-    padding: 0 8px; text-align: center; border-radius: 10px;
+    display: none; grid-column: 1 / -1; min-height: 44px; align-items: center; justify-content: center;
+    padding: 8px 10px; text-align: center; border-radius: 10px;
     font-size: 14px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.25;
-    color: var(--accent-2); background: rgba(10, 10, 15, 0.62);
+    color: var(--accent-2); background: rgba(79, 209, 197, 0.08); border: 1px solid rgba(79, 209, 197, 0.28);
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); pointer-events: none;
   }
 
@@ -296,9 +296,7 @@
   }
 
   .card.done { border-color: #45233a; }
-  .card.done .digits > div { padding: 4px 2px; opacity: 0.38; }
-  .card.done .digits b { font-size: clamp(11px, 2.2vw, 15px); color: var(--danger); }
-  .card.done .digits > div > span { font-size: 8px; opacity: 0.75; }
+  .card.done .digits > div { display: none; }
   .card.done .digits .raise-done { display: flex; }
   .card.done .meta.rise { display: none; }
   .card.done .bar i { background: var(--danger); width: 100% !important; }
@@ -1547,16 +1545,20 @@
     return /^https:\/\/(www\.)?roblox\.com\/[^\s"'<>]*$/i.test(s) ? s : "";
   }
 
+  function formatRobux(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
   function priceText(price, isForSale) {
     if (price === 0) return t("card.free");
-    if (typeof price === "number" && price > 0) return "R$ " + price;
+    if (typeof price === "number" && price > 0) return "R$ " + formatRobux(price);
     if (isForSale === false) return t("card.offSale");
     return t("card.noPrice");
   }
 
   function robuxPriceText(item) {
     if (item.price === 0) return t("card.free");
-    if (typeof item.price === "number" && item.price > 0) return "R$ " + item.price;
+    if (typeof item.price === "number" && item.price > 0) return "R$ " + formatRobux(item.price);
     return "";
   }
 
