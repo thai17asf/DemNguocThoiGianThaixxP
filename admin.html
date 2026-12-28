@@ -147,52 +147,84 @@
     border-radius: 11px; padding: 9px 14px; font-size: 13px;
   }
 
-  .date-groups { display: grid; gap: 28px; }
-  .date-group {
-    display: grid; gap: 12px; padding: 14px;
-    border: 1px solid #2f2f42; border-radius: 18px;
-    background:
-      radial-gradient(520px 180px at 0% 0%, rgba(255, 59, 78, 0.08), transparent 70%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 20px 44px -38px #000;
+  /* ----------------------------- drop days ------------------------------ */
+
+  .day-cards { display: flex; flex-direction: column; gap: 12px; }
+  .day-cards[hidden] { display: none; }
+  .day-cards-head h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .day-cards-head .sub { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; }
+  .day-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .day-card {
+    position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0;
+    border-radius: 18px; overflow: hidden; cursor: pointer; text-align: left;
+    border: 1px solid var(--line); background: #12121a; color: var(--txt); font: inherit;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
   }
-  .date-heading {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0;
-    padding: 10px 12px; border-radius: 12px;
-    background: linear-gradient(90deg, rgba(255, 59, 78, 0.2), rgba(255, 122, 89, 0.08) 62%, rgba(255, 122, 89, 0.02));
-    border: 1px solid rgba(255, 88, 108, 0.34);
-    font-size: 14px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
-    color: #fff;
+  .day-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 18px 40px -24px #000; }
+  .day-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .day-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .day-card.noimg { background: radial-gradient(circle at 50% 38%, #241a25 0%, #0d0d13 76%); }
+  .day-card.noimg::before {
+    content: attr(data-initial); position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 46px; font-weight: 800; color: rgba(255, 255, 255, 0.16);
   }
-  .date-heading::before {
-    content: ""; flex: 0 0 auto; width: 5px; height: 21px; border-radius: 999px;
-    background: linear-gradient(180deg, var(--accent), var(--accent-2));
-    box-shadow: 0 0 16px rgba(255, 59, 78, 0.55);
+  .day-card-shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(8, 8, 12, 0.05) 0%, rgba(8, 8, 12, 0.35) 46%, rgba(8, 8, 12, 0.94) 100%);
   }
-  .date-heading > span:first-child { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
-  .date-heading::after { display: none; }
-  .date-count {
-    flex: 0 0 auto; padding: 3px 11px; border-radius: 999px;
-    background: #24161d; border: 1px solid rgba(255, 88, 108, 0.42); color: #ffd6da;
-    font-size: 12px; font-weight: 800; letter-spacing: 0.04em; font-variant-numeric: tabular-nums;
+  .day-card-count {
+    position: absolute; top: 10px; right: 10px;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; color: #1a0507;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 6px 18px -8px rgba(255, 59, 78, 0.75);
   }
-  .date-heading .date-action {
-    flex: 0 0 auto; padding: 6px 11px; min-height: 30px; font-size: 11.5px;
-    letter-spacing: 0; text-transform: none;
+  .day-card-info {
+    position: absolute; left: 12px; right: 12px; bottom: 11px;
+    display: flex; flex-direction: column; gap: 2px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
   }
+  .day-card-date { font-size: 15px; font-weight: 750; line-height: 1.25; letter-spacing: -0.01em; }
+  .day-card-time { font-size: 12px; color: #ffd0d5; font-variant-numeric: tabular-nums; }
+
+  body.day-open { overflow: hidden; }
+  .day-modal { z-index: 110; }
+  .day-dialog { width: min(1120px, 100%); max-height: min(90vh, 900px); }
+  .day-head-title { min-width: 0; }
+  .day-head-title h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .day-head-title .sub { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+  .day-head-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .day-items { overflow: auto; padding: 3px 4px 4px 0; min-height: 80px; }
+  .day-empty { margin: 10px 0; text-align: center; color: var(--muted); font-size: 13px; }
+  .day-foot { display: flex; justify-content: space-between; gap: 8px; }
+
+  .cover-pick {
+    display: grid; gap: 9px; padding: 11px 12px; border-radius: 12px;
+    background: #0d1320; border: 1px solid var(--line);
+  }
+  .cover-pick[hidden] { display: none; }
+  .cover-pick-title { margin: 0; font-size: 12px; color: var(--muted); }
+  .cover-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cover-opt {
+    position: relative; width: 58px; height: 58px; padding: 0; border-radius: 10px;
+    overflow: hidden; border: 1px solid var(--line); background: #12121a; cursor: pointer;
+    display: grid; place-items: center; color: var(--muted); font-size: 11px; font-weight: 700;
+  }
+  .cover-opt img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .cover-opt.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 59, 78, 0.25); color: var(--txt); }
+  .cover-url-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .cover-url-row input {
+    flex: 1 1 auto; min-width: 0; background: var(--card-2); border: 1px solid var(--line);
+    border-radius: 9px; padding: 8px 10px; min-height: 36px; color: var(--txt); font-size: 12.5px;
+  }
+  .cover-msg { margin: 0; min-height: 16px; font-size: 12px; color: var(--accent-2); }
 
   @media (max-width: 560px) {
-    .date-groups { gap: 32px; }
-    .date-group {
-      padding: 11px; gap: 10px; border-color: #3a3a52; border-radius: 16px;
-      background:
-        radial-gradient(420px 150px at 0% 0%, rgba(255, 59, 78, 0.11), transparent 72%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
-    }
-    .date-heading { padding: 11px 12px; font-size: 13.5px; row-gap: 9px; }
-    .date-heading > span:first-child { flex: 1 1 100%; }
-    .date-heading .date-action { margin-left: auto; }
-    .date-heading::before { height: 24px; }
+    .day-cards-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .day-card { border-radius: 15px; }
+    .day-card-date { font-size: 13.5px; }
+    .day-head-actions { flex-wrap: wrap; justify-content: flex-end; }
   }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
@@ -225,21 +257,29 @@
   .meta { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .meta.rise { margin-top: 4px; color: var(--accent-2); font-weight: 650; }
 
-  .digits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 13px 0 11px; }
+  .digits { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 11px 0 9px; }
 
   .digits > div {
     background: var(--card-2); border: 1px solid var(--line);
-    border-radius: 11px; padding: 9px 3px; text-align: center;
+    border-radius: 10px; padding: 7px 3px; text-align: center;
   }
 
   .digits b {
-    display: block; font-size: clamp(19px, 4.4vw, 29px);
+    display: block; font-size: clamp(15px, 3.2vw, 21px);
     font-variant-numeric: tabular-nums; letter-spacing: 0.01em; color: #fff; line-height: 1.15;
   }
 
   .digits span {
-    display: block; margin-top: 2px; font-size: 10px;
+    display: block; margin-top: 1px; font-size: 9px;
     letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  }
+
+  .digits .raise-done {
+    display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
+    padding: 0 8px; text-align: center; border-radius: 10px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.25;
+    color: var(--accent-2); background: rgba(10, 10, 15, 0.62);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); pointer-events: none;
   }
 
   .bar { height: 6px; border-radius: 999px; background: #0a111c; border: 1px solid #1a2438; overflow: hidden; }
@@ -256,7 +296,11 @@
   }
 
   .card.done { border-color: #45233a; }
-  .card.done .digits b { color: var(--danger); }
+  .card.done .digits > div { padding: 4px 2px; opacity: 0.38; }
+  .card.done .digits b { font-size: clamp(11px, 2.2vw, 15px); color: var(--danger); }
+  .card.done .digits > div > span { font-size: 8px; opacity: 0.75; }
+  .card.done .digits .raise-done { display: flex; }
+  .card.done .meta.rise { display: none; }
   .card.done .bar i { background: var(--danger); width: 100% !important; }
   .card.done .note { color: var(--danger); }
 
@@ -550,14 +594,51 @@
   <div class="list-head">
     <span class="muted" id="sync-state"></span>
     <div class="right">
-      <button class="btn ghost small" type="button" id="btn-archive-toggle">Kho lưu trữ</button>
       <button class="btn ghost small" type="button" id="btn-refresh" data-i18n="admin.refresh">Làm mới</button>
     </div>
   </div>
 
-  <section class="date-groups" id="list" aria-live="polite"></section>
+  <section class="day-cards" id="day-cards" hidden aria-labelledby="day-cards-title">
+    <div class="day-cards-head">
+      <h2 id="day-cards-title" data-i18n="days.title">Drop days</h2>
+      <p class="sub" data-i18n="days.sub">Bấm vào ảnh một ngày để xem và sửa những bộ quần áo trong ngày đó.</p>
+    </div>
+    <div class="day-cards-grid" id="day-cards-grid"></div>
+  </section>
   <p class="empty" id="empty" data-i18n="empty">Chưa có bộ đếm nào. Thêm cái đầu tiên đi.</p>
-  <p class="tz-note" data-i18n="hint.tz">Giờ và ngày tính theo thiết bị của bạn — mở bằng máy nào thì theo múi giờ máy đó.</p>
+  <p class="tz-note" data-i18n="hint.tz">Mặc định theo múi giờ máy bạn — bấm nhãn múi giờ góc phải để xem giờ toàn thế giới và đổi vùng. Ô nhập giờ theo múi giờ đang chọn.</p>
+
+<div class="tz-modal day-modal" id="day-modal" hidden>
+  <div class="tz-backdrop" data-day-close></div>
+  <div class="tz-dialog day-dialog" role="dialog" aria-modal="true" aria-labelledby="day-title">
+    <div class="tz-head">
+      <div class="day-head-title">
+        <h2 id="day-title">—</h2>
+        <p class="sub" id="day-count"></p>
+      </div>
+      <div class="day-head-actions">
+        <button class="btn ghost small" type="button" id="day-cover" data-i18n="cover.btn">Đổi hình</button>
+        <button class="btn ghost small" type="button" id="day-archive" data-i18n="group.archive">Lưu trữ cả ngày</button>
+        <button class="btn ghost small" type="button" data-day-close data-i18n="day.close">Đóng</button>
+      </div>
+    </div>
+    <div class="cover-pick" id="day-cover-pick" hidden>
+      <p class="cover-pick-title" data-i18n="cover.pickHint">Bấm một hình bên dưới để đặt làm ảnh của ngày.</p>
+      <div class="cover-opts" id="cover-opts"></div>
+      <div class="cover-url-row">
+        <label class="btn ghost small file-btn"><span data-i18n="cover.upload">Tải ảnh lên</span><input id="cover-file" type="file" accept="image/*"></label>
+        <input id="cover-url" type="url" autocomplete="off" data-i18n-ph="cover.urlPh" placeholder="Dán link ảnh rbxcdn.com…">
+        <button class="btn ghost small" type="button" id="cover-url-save" data-i18n="cover.useUrl">Dùng link này</button>
+      </div>
+      <p class="cover-msg" id="cover-msg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="day-items" id="day-items"></div>
+    <div class="day-foot">
+      <button type="button" class="btn ghost small" id="day-prev">‹ <span data-i18n="day.next">Ngày sau</span></button>
+      <button type="button" class="btn ghost small" id="day-next"><span data-i18n="day.prev">Ngày trước</span> ›</button>
+    </div>
+  </div>
+</div>
 
 </div>
 
@@ -645,6 +726,37 @@
     return "";
   }
 
+  function safeCoverUrl(v) {
+    var s = String(v == null ? "" : v).trim();
+    if (s.length <= 500 && /^https:\/\/[a-z0-9.-]+\.rbxcdn\.com\/[^\s"'<>]*$/i.test(s)) return s;
+    if (s.length <= MAX_COVER_DATA_LEN && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+    return "";
+  }
+
+  function normalizeCovers(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    var keys = Object.keys(raw).slice(0, 400);
+    for (var i = 0; i < keys.length; i++) {
+      var k = String(keys[i] || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+      var u = safeCoverUrl(raw[keys[i]]);
+      if (u) out[k] = u;
+    }
+    return out;
+  }
+
+  function loadLocalCovers() {
+    try {
+      var raw = window.localStorage.getItem(COVERS_KEY);
+      return normalizeCovers(raw ? JSON.parse(raw) : {});
+    } catch (e) { return {}; }
+  }
+
+  function saveLocalCovers() {
+    try { window.localStorage.setItem(COVERS_KEY, JSON.stringify(dayCovers)); } catch (e) { /* ignore */ }
+  }
+
   var I18N = {
     vi: {
       "app.title": "Đếm ngược thời gian",
@@ -653,8 +765,29 @@
       "admin.refresh": "Làm mới",
       "admin.archiveCount": "Kho lưu trữ ({n})",
       "admin.activeCount": "Bộ đếm mới ({n})",
-      "group.archive": "Lưu trữ vào kho",
+      "group.archive": "Lưu trữ cả ngày",
       "group.restore": "Khôi phục khỏi kho",
+      "days.title": "Drop days",
+      "days.sub": "Bấm vào ảnh một ngày để xem và sửa những bộ quần áo trong ngày đó.",
+      "days.count": "{n} cái áo",
+      "days.at": "Thêm lúc {time}",
+      "day.close": "Đóng",
+      "day.count": "{n} cái áo trong ngày này",
+      "day.prev": "Ngày trước",
+      "day.next": "Ngày sau",
+      "cover.btn": "Đổi hình",
+      "cover.pickHint": "Bấm một hình bên dưới để đặt làm ảnh của ngày.",
+      "cover.auto": "Tự động",
+      "cover.autoSub": "Hình món đầu tiên",
+      "cover.urlPh": "Dán link ảnh rbxcdn.com…",
+      "cover.useUrl": "Dùng link này",
+      "cover.upload": "Tải ảnh lên",
+      "cover.processing": "Đang xử lý ảnh…",
+      "cover.badFile": "Không đọc được ảnh này. Thử PNG/JPG/WebP khác.",
+      "cover.uploadedOpt": "Ảnh đã tải lên",
+      "cover.bad": "Link ảnh không hợp lệ (chỉ nhận ảnh https://...rbxcdn.com/...).",
+      "cover.saved": "Đã lưu hình drop day.",
+      "cover.savedLocal": "Đã lưu trên máy này — máy chủ chưa cập nhật nên chưa đồng bộ lên web.",
       "empty.archive": "Kho lưu trữ đang trống.",
       "ok.archived": "Đã lưu trữ cả ngày vào kho.",
       "ok.restored": "Đã khôi phục cả ngày khỏi kho.",
@@ -725,6 +858,7 @@
       "meta.ends": "Kết thúc:",
       "meta.priceUp": "Giá sẽ tăng",
       "meta.raise": "Raise :",
+      "meta.raised": "Đã raise :",
       "group.created": "Ngày tạo",
       "unit.days": "ngày",
       "unit.hours": "giờ",
@@ -752,6 +886,27 @@
       "admin.activeCount": "Active ({n})",
       "group.archive": "Archive day",
       "group.restore": "Restore day",
+      "days.title": "Drop days",
+      "days.sub": "Click a day's picture to view and edit the clothes on that day.",
+      "days.count": "{n} items",
+      "days.at": "Added {time}",
+      "day.close": "Close",
+      "day.count": "{n} item(s) on this day",
+      "day.prev": "Previous day",
+      "day.next": "Next day",
+      "cover.btn": "Change image",
+      "cover.pickHint": "Click a picture below to use it as this day's cover.",
+      "cover.auto": "Auto",
+      "cover.autoSub": "First item's image",
+      "cover.urlPh": "Paste an rbxcdn.com image link…",
+      "cover.useUrl": "Use this link",
+      "cover.upload": "Upload image",
+      "cover.processing": "Processing image…",
+      "cover.badFile": "Couldn't read this image. Try another PNG/JPG/WebP.",
+      "cover.uploadedOpt": "Uploaded image",
+      "cover.bad": "Invalid image link (only https://...rbxcdn.com/... is accepted).",
+      "cover.saved": "Drop day cover saved.",
+      "cover.savedLocal": "Saved on this device only — server not updated yet, so it isn't synced to the site.",
       "empty.archive": "Archive is empty.",
       "ok.archived": "Archived the whole day.",
       "ok.restored": "Restored the whole day.",
@@ -822,6 +977,7 @@
       "meta.ends": "Ends:",
       "meta.priceUp": "Price will increase",
       "meta.raise": "Raise :",
+      "meta.raised": "Raised :",
       "group.created": "Created",
       "unit.days": "days",
       "unit.hours": "hours",
@@ -851,7 +1007,29 @@
   var gateSubmitEl = $("#gate-submit");
   var gateErrEl = $("#gate-err");
 
-  var listEl = $("#list");
+  var COVERS_KEY = "dem-nguoc:covers";
+  var MAX_COVER_DATA_LEN = 48000;
+  var dayCovers = {};
+  var coverPickOpen = false;
+  var dayCardsEl = $("#day-cards");
+  var dayCardsGridEl = $("#day-cards-grid");
+  var dayModalEl = $("#day-modal");
+  var dayTitleEl = $("#day-title");
+  var dayCountEl = $("#day-count");
+  var dayItemsEl = $("#day-items");
+  var dayPrevEl = $("#day-prev");
+  var dayNextEl = $("#day-next");
+  var dayArchiveEl = $("#day-archive");
+  var dayCoverBtnEl = $("#day-cover");
+  var dayCoverPickEl = $("#day-cover-pick");
+  var coverOptsEl = $("#cover-opts");
+  var coverUrlEl = $("#cover-url");
+  var coverUrlSaveEl = $("#cover-url-save");
+  var coverFileEl = $("#cover-file");
+  var coverMsgEl = $("#cover-msg");
+  var dayOpenKey = "";
+  var dayMap = {};
+  var dayKeys = [];
   var emptyEl = $("#empty");
   var errEl = $("#err");
   var hoursEl = $("#hours");
@@ -1033,10 +1211,15 @@
   function applyServerSettings(settings) {
     var tz = settings && settings.timezone ? settings.timezone : "";
     if (tz && !isValidTz(tz)) tz = "";
-    if (tz === siteTz) return;
-    siteTz = tz;
-    populateSiteTzSelect();
-    updateSiteUi();
+    if (tz !== siteTz) {
+      siteTz = tz;
+      populateSiteTzSelect();
+      updateSiteUi();
+    }
+    if (settings && Object.prototype.hasOwnProperty.call(settings, "covers") && settings.covers !== null && settings.covers !== undefined) {
+      dayCovers = normalizeCovers(settings.covers);
+      saveLocalCovers();
+    }
   }
 
   function effectiveTz() { return selectedTz || autoTz || "UTC"; }
@@ -1447,8 +1630,13 @@
   }
 
   function normalizeSettings(raw) {
-    var tz = raw && typeof raw === "object" ? String(raw.timezone || "").trim() : "";
-    return { timezone: tz && isValidTz(tz) ? tz : "" };
+    var obj = raw && typeof raw === "object" ? raw : null;
+    var tz = obj ? String(obj.timezone || "").trim() : "";
+    var hasCovers = !!(obj && Object.prototype.hasOwnProperty.call(obj, "covers") && obj.covers && typeof obj.covers === "object");
+    return {
+      timezone: tz && isValidTz(tz) ? tz : "",
+      covers: hasCovers ? normalizeCovers(obj.covers) : null
+    };
   }
 
   function apiList() {
@@ -1501,6 +1689,7 @@
 
   function lockAgain(msg) {
     unlocked = false;
+    closeDayModal();
     adminPass = "";
     try { window.sessionStorage.removeItem(PASS_KEY); } catch (e) { /* ignore */ }
     appEl.hidden = true;
@@ -1895,6 +2084,10 @@
     $(".u-h", digits).textContent = t("unit.hours");
     $(".u-m", digits).textContent = t("unit.mins");
     $(".u-s", digits).textContent = t("unit.secs");
+    var raiseDone = document.createElement("span");
+    raiseDone.className = "raise-done";
+    raiseDone.textContent = item.priceNote ? t("meta.raised") + " " + item.priceNote : t("meta.raised");
+    digits.appendChild(raiseDone);
     el.appendChild(digits);
 
     var bar = document.createElement("div");
@@ -1926,17 +2119,13 @@
     if (!archiveToggleBtn) return;
     var archived = 0;
     for (var i = 0; i < timers.length; i++) if (timers[i].archived) archived++;
-    if (archiveMode) {
-      archiveToggleBtn.textContent = t("admin.activeCount", { n: timers.length - archived });
-      archiveToggleBtn.classList.add("active");
-    } else {
-      archiveToggleBtn.textContent = t("admin.archiveCount", { n: archived });
-      archiveToggleBtn.classList.remove("active");
-    }
+    archiveToggleBtn.textContent = t("admin.archiveCount", { n: archived });
+    archiveToggleBtn.classList.remove("active");
   }
 
   function setArchiveButtonsDisabled(disabled) {
-    var btns = listEl.querySelectorAll(".date-action");
+    if (!dayModalEl) return;
+    var btns = dayModalEl.querySelectorAll(".date-action, #day-archive");
     for (var i = 0; i < btns.length; i++) btns[i].disabled = !!disabled;
   }
 
@@ -1951,6 +2140,7 @@
       applyServerSettings(res.settings);
       timers = res.items;
       render();
+      setArchiveButtonsDisabled(false);
       flash(t(archived ? "ok.archived" : "ok.restored"), true);
       setSync(t("admin.synced", { time: fmtClock(Date.now()) }));
     }, function (err) {
@@ -1964,70 +2154,287 @@
     });
   }
 
-  function render() {
-    if (!unlocked) return;
-    timers.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
-
-    listEl.textContent = "";
-    refs.clear();
-    updateArchiveToggle();
-
-    var visible = [];
-    for (var v = 0; v < timers.length; v++) {
-      if (!!timers[v].archived === archiveMode) visible.push(timers[v]);
-    }
-
-    var frag = document.createDocumentFragment();
-    var groups = [];
-    var byDate = {};
+  function rebuildDayMap(visible) {
+    dayMap = {};
+    dayKeys = [];
     for (var i = 0; i < visible.length; i++) {
       var item = visible[i];
       var key = dateKey(item.created);
-      var group = byDate[key];
-      if (!group) {
-        group = { key: key, ts: item.created, items: [] };
-        byDate[key] = group;
-        groups.push(group);
+      var grp = dayMap[key];
+      if (!grp) {
+        grp = dayMap[key] = { key: key, ts: item.created, items: [] };
+        dayKeys.push(key);
       }
-      if (item.created < group.ts) group.ts = item.created;
-      group.items.push(item);
+      if (item.created < grp.ts) grp.ts = item.created;
+      grp.items.push(item);
     }
-    groups.sort(function (a, b) { return a.ts - b.ts || a.key.localeCompare(b.key); });
-    for (var g = 0; g < groups.length; g++) {
-      var grp = groups[g];
-      var section = document.createElement("div");
-      section.className = "date-group";
-      section.dataset.date = grp.key;
+    dayKeys.sort().reverse();
+  }
 
-      var heading = document.createElement("h2");
-      heading.className = "date-heading";
-      var label = document.createElement("span");
-      label.textContent = t("group.created") + " · " + fmtWeekday(grp.ts);
-      var count = document.createElement("span");
-      count.className = "date-count";
-      count.textContent = String(grp.items.length);
-      var actionBtn = document.createElement("button");
-      actionBtn.type = "button";
-      actionBtn.className = "btn ghost small date-action";
-      actionBtn.textContent = t(archiveMode ? "group.restore" : "group.archive");
-      actionBtn.addEventListener("click", (function (groupRef) {
-        return function () { setGroupArchived(groupRef, !archiveMode); };
-      })(grp));
-      heading.appendChild(label);
-      heading.appendChild(count);
-      heading.appendChild(actionBtn);
-      section.appendChild(heading);
+  function renderDayCards() {
+    if (!dayCardsEl || !dayCardsGridEl) return;
+    dayCardsGridEl.textContent = "";
+    if (!dayKeys.length) { dayCardsEl.hidden = true; return; }
+    dayCardsEl.hidden = false;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < dayKeys.length; i++) {
+      var key = dayKeys[i];
+      var grp = dayMap[key];
+      var items = grp.items;
+      var coverUrl = dayCovers[key] || "";
+      if (!coverUrl) {
+        for (var j = 0; j < items.length; j++) {
+          if (items[j].image) { coverUrl = items[j].image; break; }
+        }
+      }
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "day-card";
+      card.dataset.day = key;
+      card.dataset.initial = (items[0].name || "?").trim().charAt(0).toUpperCase() || "?";
+      card.setAttribute("aria-label", fmtWeekday(grp.ts) + " · " + t("day.count", { n: items.length }));
 
-      var grid = document.createElement("div");
-      grid.className = "grid";
-      for (var c = 0; c < grp.items.length; c++) grid.appendChild(buildCard(grp.items[c]));
-      section.appendChild(grid);
-      frag.appendChild(section);
+      if (coverUrl) {
+        var img = document.createElement("img");
+        img.src = coverUrl;
+        img.alt = fmtWeekday(grp.ts);
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.addEventListener("error", function (ev) {
+          var el = ev.currentTarget;
+          var parent = el.parentNode;
+          el.remove();
+          if (parent) parent.classList.add("noimg");
+        });
+        card.appendChild(img);
+      } else {
+        card.classList.add("noimg");
+      }
+
+      var shade = document.createElement("span");
+      shade.className = "day-card-shade";
+      card.appendChild(shade);
+
+      var cnt = document.createElement("span");
+      cnt.className = "day-card-count";
+      cnt.textContent = t("days.count", { n: items.length });
+      card.appendChild(cnt);
+
+      var info = document.createElement("span");
+      info.className = "day-card-info";
+      var dateEl = document.createElement("span");
+      dateEl.className = "day-card-date";
+      dateEl.textContent = fmtWeekday(grp.ts);
+      var timeEl = document.createElement("span");
+      timeEl.className = "day-card-time";
+      timeEl.textContent = t("days.at", { time: fmtShortClock(grp.ts) });
+      info.appendChild(dateEl);
+      info.appendChild(timeEl);
+      card.appendChild(info);
+      frag.appendChild(card);
     }
-    listEl.appendChild(frag);
+    dayCardsGridEl.appendChild(frag);
+  }
+
+  function compressCoverFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//i.test(file.type || "")) { reject(new Error("bad")); return; }
+      var objUrl = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try { URL.revokeObjectURL(objUrl); } catch (e) { /* ignore */ }
+        var nw = img.naturalWidth || img.width;
+        var nh = img.naturalHeight || img.height;
+        if (!nw || !nh) { reject(new Error("bad")); return; }
+        var sizes = [1920, 1600, 1280, 1024, 900, 768, 640, 512, 420];
+        var quals = [0.92, 0.86, 0.8, 0.72, 0.64, 0.56, 0.48, 0.4];
+        var best = "";
+        for (var si = 0; si < sizes.length && !best; si++) {
+          var maxDim = sizes[si];
+          var scale = Math.min(1, maxDim / Math.max(nw, nh));
+          var w = Math.max(1, Math.round(nw * scale));
+          var h = Math.max(1, Math.round(nh * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          if (!ctx) continue;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, w, h);
+          for (var qi = 0; qi < quals.length; qi++) {
+            var out = "";
+            try { out = canvas.toDataURL("image/webp", quals[qi]); } catch (e) { out = ""; }
+            if (out.indexOf("data:image/webp") !== 0) {
+              try { out = canvas.toDataURL("image/jpeg", quals[qi]); } catch (e2) { out = ""; }
+            }
+            if (out && out.length <= MAX_COVER_DATA_LEN) { best = out; break; }
+          }
+        }
+        if (!best) reject(new Error("too_large"));
+        else resolve(best);
+      };
+      img.onerror = function () {
+        try { URL.revokeObjectURL(objUrl); } catch (e) { /* ignore */ }
+        reject(new Error("bad"));
+      };
+      img.src = objUrl;
+    });
+  }
+
+  function renderCoverPicker(grp) {
+    if (!dayCoverPickEl || !coverOptsEl) return;
+    dayCoverPickEl.hidden = !coverPickOpen;
+    if (!coverPickOpen) return;
+    coverOptsEl.textContent = "";
+
+    var active = dayCovers[grp.key] || "";
+    var autoBtn = document.createElement("button");
+    autoBtn.type = "button";
+    autoBtn.className = "cover-opt" + (active ? "" : " active");
+    autoBtn.title = t("cover.auto");
+    autoBtn.textContent = t("cover.auto");
+    autoBtn.addEventListener("click", function () { setDayCover(grp.key, ""); });
+    coverOptsEl.appendChild(autoBtn);
+
+    if (active && active.indexOf("data:") === 0) {
+      var upBtn = document.createElement("button");
+      upBtn.type = "button";
+      upBtn.className = "cover-opt active";
+      upBtn.title = t("cover.uploadedOpt");
+      var upImg = document.createElement("img");
+      upImg.src = active;
+      upImg.alt = t("cover.uploadedOpt");
+      upBtn.appendChild(upImg);
+      coverOptsEl.appendChild(upBtn);
+    }
+
+    var seen = {};
+    for (var i = 0; i < grp.items.length; i++) {
+      var url = grp.items[i].image;
+      if (!url || seen[url]) continue;
+      seen[url] = true;
+      (function (imgUrl, name) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cover-opt" + (active === imgUrl ? " active" : "");
+        btn.title = name;
+        var img = document.createElement("img");
+        img.src = imgUrl;
+        img.alt = name;
+        img.loading = "lazy";
+        btn.appendChild(img);
+        btn.addEventListener("click", function () { setDayCover(grp.key, imgUrl); });
+        coverOptsEl.appendChild(btn);
+      })(url, grp.items[i].name || "");
+    }
+  }
+
+  function setDayCover(key, url) {
+    if (!key) return;
+    var raw = String(url == null ? "" : url).trim();
+    var clean = safeCoverUrl(raw);
+    if (raw && !clean) {
+      if (coverMsgEl) coverMsgEl.textContent = t(raw.indexOf("data:") === 0 ? "cover.badFile" : "cover.bad");
+      return;
+    }
+    var next = {};
+    var keys = Object.keys(dayCovers);
+    for (var i = 0; i < keys.length; i++) next[keys[i]] = dayCovers[keys[i]];
+    if (clean) next[key] = clean;
+    else delete next[key];
+    dayCovers = normalizeCovers(next);
+    saveLocalCovers();
+    if (coverMsgEl) coverMsgEl.textContent = "";
+    render();
+
+    apiPost({ action: "covers", covers: dayCovers }).then(function (res) {
+      applyServerSettings(res.settings);
+      timers = res.items;
+      render();
+      if (coverMsgEl) coverMsgEl.textContent = t("cover.saved");
+    }, function (err) {
+      if (err && (err.code === "bad_password" || err.status === 401)) {
+        lockAgain(t("gate.expired"));
+        return;
+      }
+      if (coverMsgEl) coverMsgEl.textContent = t("cover.savedLocal");
+    });
+  }
+
+  function renderDayModal() {
+    if (!dayModalEl || !dayOpenKey) return;
+    var grp = dayMap[dayOpenKey];
+    if (!grp) return;
+    dayTitleEl.textContent = fmtWeekday(grp.ts);
+    dayCountEl.textContent = t("day.count", { n: grp.items.length });
+
+    var allArchived = true;
+    for (var a = 0; a < grp.items.length; a++) if (!grp.items[a].archived) { allArchived = false; break; }
+    if (dayArchiveEl) {
+      dayArchiveEl.textContent = t(allArchived ? "group.restore" : "group.archive");
+      dayArchiveEl.disabled = !!archiveBusy;
+    }
+
+    refs.clear();
+    dayItemsEl.textContent = "";
+    var grid = document.createElement("div");
+    grid.className = "grid";
+    for (var i = 0; i < grp.items.length; i++) grid.appendChild(buildCard(grp.items[i]));
+    dayItemsEl.appendChild(grid);
+
+    var idx = dayKeys.indexOf(dayOpenKey);
+    var prevKey = idx > 0 ? dayKeys[idx - 1] : "";
+    var nextKey = idx >= 0 && idx < dayKeys.length - 1 ? dayKeys[idx + 1] : "";
+    if (dayPrevEl) { dayPrevEl.disabled = !prevKey; dayPrevEl.dataset.day = prevKey || ""; }
+    if (dayNextEl) { dayNextEl.disabled = !nextKey; dayNextEl.dataset.day = nextKey || ""; }
+    renderCoverPicker(grp);
+    dayItemsEl.scrollTop = 0;
+    tick();
+  }
+
+  function openDay(key) {
+    if (!key || !dayMap[key]) return;
+    dayOpenKey = key;
+    coverPickOpen = false;
+    if (coverUrlEl) coverUrlEl.value = "";
+    if (coverMsgEl) coverMsgEl.textContent = "";
+    renderDayModal();
+    dayModalEl.hidden = false;
+    document.body.classList.add("day-open");
+    var closeBtn = dayModalEl.querySelector("[data-day-close].btn");
+    if (closeBtn) { try { closeBtn.focus(); } catch (e) { /* ignore */ } }
+  }
+
+  function closeDayModal() {
+    if (!dayModalEl || dayModalEl.hidden) return;
+    dayModalEl.hidden = true;
+    dayOpenKey = "";
+    coverPickOpen = false;
+    if (dayCoverPickEl) dayCoverPickEl.hidden = true;
+    if (coverMsgEl) coverMsgEl.textContent = "";
+    refs.clear();
+    dayItemsEl.textContent = "";
+    document.body.classList.remove("day-open");
+  }
+
+  function render() {
+    if (!unlocked) return;
+    timers.sort(function (a, b) { return a.end - b.end || a.created - b.created; });
+    refs.clear();
+    updateArchiveToggle();
+
+    var visible = timers.slice();
+
+    rebuildDayMap(visible);
+    renderDayCards();
+    if (dayOpenKey) {
+      if (dayMap[dayOpenKey]) renderDayModal();
+      else closeDayModal();
+    }
 
     emptyEl.hidden = visible.length > 0;
-    if (visible.length === 0) emptyEl.textContent = t(archiveMode ? "empty.archive" : "empty");
+    if (visible.length === 0) emptyEl.textContent = t("empty");
     tick();
   }
 
@@ -2092,6 +2499,7 @@
     var item = null;
     for (var i = 0; i < timers.length; i++) if (timers[i].id === id) item = timers[i];
     if (!item) return;
+    closeDayModal();
 
     editingId = id;
     nameEl.value = item.name;
@@ -2291,10 +2699,62 @@
   });
 
   refreshBtn.addEventListener("click", function () { fetchList(false); });
-  if (archiveToggleBtn) {
-    archiveToggleBtn.addEventListener("click", function () {
-      archiveMode = !archiveMode;
-      render();
+  if (dayCardsGridEl) {
+    dayCardsGridEl.addEventListener("click", function (ev) {
+      var card = ev.target.closest(".day-card");
+      if (!card || !dayCardsGridEl.contains(card)) return;
+      openDay(card.dataset.day || "");
+    });
+  }
+  if (dayModalEl) {
+    dayModalEl.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-day-close]")) { closeDayModal(); return; }
+      var nav = ev.target.closest("#day-prev, #day-next");
+      if (nav && !nav.disabled) {
+        var key = nav.dataset.day || "";
+        if (key) openDay(key);
+        return;
+      }
+      if (ev.target.closest("#day-cover")) {
+        coverPickOpen = !coverPickOpen;
+        if (coverMsgEl) coverMsgEl.textContent = "";
+        var pickGrp = dayMap[dayOpenKey];
+        if (pickGrp) renderCoverPicker(pickGrp);
+        return;
+      }
+      if (ev.target.closest("#cover-url-save")) {
+        if (dayOpenKey) setDayCover(dayOpenKey, coverUrlEl ? coverUrlEl.value : "");
+        return;
+      }
+      if (ev.target.closest("#day-archive")) {
+        var grp = dayMap[dayOpenKey];
+        if (!grp || archiveBusy) return;
+        var allArchived = true;
+        for (var i = 0; i < grp.items.length; i++) if (!grp.items[i].archived) { allArchived = false; break; }
+        setGroupArchived(grp, !allArchived);
+      }
+    });
+  }
+  if (coverUrlEl) {
+    coverUrlEl.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      if (dayOpenKey) setDayCover(dayOpenKey, coverUrlEl.value);
+    });
+  }
+  if (coverFileEl) {
+    coverFileEl.addEventListener("change", function () {
+      var file = coverFileEl.files && coverFileEl.files[0];
+      coverFileEl.value = "";
+      if (!file || !dayOpenKey) return;
+      if (coverMsgEl) coverMsgEl.textContent = t("cover.processing");
+      compressCoverFile(file).then(function (dataUrl) {
+        if (!dayOpenKey) return;
+        if (coverMsgEl) coverMsgEl.textContent = "";
+        setDayCover(dayOpenKey, dataUrl);
+      }, function () {
+        if (coverMsgEl) coverMsgEl.textContent = t("cover.badFile");
+      });
     });
   }
 
@@ -2401,7 +2861,9 @@
   }
   if (tzSearchEl) tzSearchEl.addEventListener("input", renderTzList);
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && tzModalEl && !tzModalEl.hidden) closeTzModal();
+    if (ev.key !== "Escape") return;
+    if (dayModalEl && !dayModalEl.hidden) { closeDayModal(); return; }
+    if (tzModalEl && !tzModalEl.hidden) closeTzModal();
   });
 
   window.addEventListener("storage", function (ev) {
@@ -2431,6 +2893,7 @@
 
   lang = detectLang();
   selectedTz = loadSavedTz();
+  dayCovers = loadLocalCovers();
   applyShopLinks();
   refreshShopMeta();
   startEl.value = toInputValue(Date.now());

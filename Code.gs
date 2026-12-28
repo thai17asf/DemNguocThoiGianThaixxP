@@ -17,6 +17,7 @@ var MAX_NAME_LEN = 80;
 var MAX_TZ_LEN = 64;
 var MAX_LINK_LEN = 400;
 var MAX_IMAGE_LEN = 500;
+var MAX_COVER_DATA_LEN = 48000;
 var MAX_PRICE_NOTE_LEN = 120;
 var SHOP_USER_ID = "663080719";
 var SHOP_GROUP_ID = "755606868";
@@ -54,7 +55,7 @@ function doPost(e) {
     if (action === "list") {
       return json_({ ok: true, items: readItems_(getSheet_()), settings: readSettings_() });
     }
-    if (action !== "add" && action !== "update" && action !== "delete" && action !== "settings" && action !== "archive") {
+    if (action !== "add" && action !== "update" && action !== "delete" && action !== "settings" && action !== "archive" && action !== "covers") {
       return json_({ ok: false, error: "Hành động không hợp lệ." });
     }
     if (ADMIN_KEY && String(body.key || "") !== ADMIN_KEY) {
@@ -72,6 +73,28 @@ function doPost(e) {
         var tz = sanitizeTz_(body.timezone);
         if (tz === null) return json_({ ok: false, error: "Múi giờ không hợp lệ." });
         writeSetting_("timezone", tz);
+        return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
+      }
+
+      if (action === "covers") {
+        var covers = sanitizeCovers_(body.covers);
+        var shSet = getSettingsSheet_();
+        var setLast = shSet.getLastRow();
+        if (setLast >= 2) {
+          var prevKeys = shSet.getRange(2, 1, setLast - 1, 1).getValues();
+          for (var pk = 0; pk < prevKeys.length; pk++) {
+            var keyName = String(prevKeys[pk][0] == null ? "" : prevKeys[pk][0]).trim();
+            if (keyName.indexOf("cover:") === 0) {
+              var dk = keyName.slice(6);
+              if (!covers[dk]) writeSetting_(keyName, "");
+            }
+          }
+        }
+        writeSetting_("covers", "");
+        var ckeys = Object.keys(covers);
+        for (var ci = 0; ci < ckeys.length; ci++) {
+          writeSetting_("cover:" + ckeys[ci], covers[ckeys[ci]]);
+        }
         return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
 
@@ -406,17 +429,60 @@ function getSettingsSheet_() {
 }
 
 function readSettings_() {
-  var out = { timezone: "" };
+  var out = { timezone: "", covers: {} };
   var sh = getSettingsSheet_();
   var last = sh.getLastRow();
   if (last < 2) return out;
   var values = sh.getRange(2, 1, last - 1, 2).getValues();
+  var legacy = {};
   for (var i = 0; i < values.length; i++) {
     var key = String(values[i][0] == null ? "" : values[i][0]).trim();
     if (key === "timezone" && out.timezone === "") {
       var tz = sanitizeTz_(values[i][1]);
       if (tz) out.timezone = tz;
     }
+    if (key === "covers") {
+      var rawJson = String(values[i][1] == null ? "" : values[i][1]).trim();
+      if (rawJson) {
+        try {
+          var parsed = sanitizeCovers_(JSON.parse(rawJson));
+          var pkeys = Object.keys(parsed);
+          for (var p = 0; p < pkeys.length; p++) legacy[pkeys[p]] = parsed[pkeys[p]];
+        } catch (err) { /* ignore legacy cell */ }
+      }
+    }
+    if (key.indexOf("cover:") === 0) {
+      var dk = key.slice(6);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dk)) {
+        var url = cleanCoverImage_(values[i][1]);
+        if (url) out.covers[dk] = url;
+      }
+    }
+  }
+  var lkeys = Object.keys(legacy);
+  for (var l = 0; l < lkeys.length; l++) {
+    if (!out.covers[lkeys[l]]) out.covers[lkeys[l]] = legacy[lkeys[l]];
+  }
+  return out;
+}
+
+function cleanCoverImage_(v) {
+  var s = String(v == null ? "" : v).trim();
+  if (!s) return "";
+  if (s.length <= MAX_IMAGE_LEN && /^https:\/\/[a-z0-9.-]+\.rbxcdn\.com\/[^\s"'<>]*$/i.test(s)) return s;
+  if (s.length <= MAX_COVER_DATA_LEN && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+  return "";
+}
+
+function sanitizeCovers_(raw) {
+  var out = {};
+  if (!raw || typeof raw !== "object") return out;
+  var keys = Object.keys(raw);
+  for (var i = 0; i < keys.length && i < 400; i++) {
+    var k = String(keys[i] == null ? "" : keys[i]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    var url = cleanCoverImage_(raw[keys[i]]);
+    if (url) out[k] = url;
   }
   return out;
 }

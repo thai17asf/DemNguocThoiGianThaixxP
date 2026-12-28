@@ -7,7 +7,8 @@ const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL || "https://script.google.co
 const SHEET_ADMIN_KEY = process.env.SHEET_ADMIN_KEY || "doimatkhau";
 const ADMIN_PASS = process.env.ADMIN_PASS || "thaixxp";
 const ADMIN_PASS_LEGACY = process.env.ADMIN_PASS_LEGACY || "thaixxp@@";
-const MAX_BODY = 128 * 1024;
+const MAX_BODY = 1024 * 1024;
+const MAX_COVER_DATA_LEN = 48000;
 const UPSTREAM_TIMEOUT_MS = 20000;
 const PRICE_CACHE_TTL_MS = 30000;
 const PRICE_RETRY_MS = 15000;
@@ -29,9 +30,24 @@ function validTz(tz) {
   }
 }
 
+function cleanCovers(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const keys = Object.keys(raw).slice(0, 400);
+  for (const k of keys) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    const v = String(raw[k] == null ? "" : raw[k]).trim();
+    const isCdn = v.length <= 500 && /^https:\/\/[a-z0-9.-]+\.rbxcdn\.com\/[^\s"'<>]*$/i.test(v);
+    const isData = v.length <= MAX_COVER_DATA_LEN && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v);
+    if (isCdn || isData) out[k] = v;
+  }
+  return out;
+}
+
 function cleanSettings(raw) {
   const tz = raw && typeof raw === "object" && typeof raw.timezone === "string" ? raw.timezone.trim() : "";
-  return { timezone: validTz(tz) ? tz : "" };
+  const covers = raw && typeof raw === "object" ? cleanCovers(raw.covers) : {};
+  return { timezone: validTz(tz) ? tz : "", covers };
 }
 
 function send(res, status, payload) {
@@ -267,6 +283,7 @@ async function mutate(body) {
     payload.archived = body.archived ? 1 : 0;
   }
   if (body.action === "settings") payload.timezone = String(body.timezone || "").trim();
+  if (body.action === "covers") payload.covers = body.covers || {};
 
   const data = await fetchJson(APPS_SCRIPT_URL, {
     method: "POST",
@@ -336,7 +353,7 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    if (action !== "list" && action !== "add" && action !== "update" && action !== "delete" && action !== "settings" && action !== "archive") {
+    if (action !== "list" && action !== "add" && action !== "update" && action !== "delete" && action !== "settings" && action !== "archive" && action !== "covers") {
       send(res, 400, { ok: false, code: "bad_request", error: "Hành động không hợp lệ." });
       return;
     }
@@ -368,6 +385,13 @@ module.exports = async function handler(req, res) {
         return;
       }
       body.timezone = tz;
+    }
+    if (action === "covers") {
+      if (!body.covers || typeof body.covers !== "object" || Array.isArray(body.covers)) {
+        send(res, 400, { ok: false, code: "bad_request", error: "Thiếu danh sách hình drop day." });
+        return;
+      }
+      body.covers = cleanCovers(body.covers);
     }
     if (action === "archive") {
       const rawIds = Array.isArray(body.ids) ? body.ids : (body.id ? [body.id] : []);
