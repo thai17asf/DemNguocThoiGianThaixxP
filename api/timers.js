@@ -44,10 +44,25 @@ function cleanCovers(raw) {
   return out;
 }
 
+function cleanViews(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const keys = Object.keys(raw).slice(0, 400);
+  for (const k of keys) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    const n = Number(raw[k]);
+    if (!Number.isFinite(n) || n < 0) continue;
+    out[k] = Math.min(Math.floor(n), 999999999);
+  }
+  return out;
+}
+
 function cleanSettings(raw) {
   const tz = raw && typeof raw === "object" && typeof raw.timezone === "string" ? raw.timezone.trim() : "";
   const covers = raw && typeof raw === "object" ? cleanCovers(raw.covers) : {};
-  return { timezone: validTz(tz) ? tz : "", covers };
+  const views = raw && typeof raw === "object" ? cleanViews(raw.views) : {};
+  const showViews = !(raw && typeof raw === "object" && (raw.showViews === false || raw.showViews === 0 || raw.showViews === "0" || raw.showViews === "false"));
+  return { timezone: validTz(tz) ? tz : "", covers, views, showViews };
 }
 
 function send(res, status, payload) {
@@ -282,7 +297,10 @@ async function mutate(body) {
     payload.ids = Array.isArray(body.ids) ? body.ids : [];
     payload.archived = body.archived ? 1 : 0;
   }
-  if (body.action === "settings") payload.timezone = String(body.timezone || "").trim();
+  if (body.action === "settings") {
+    payload.timezone = String(body.timezone || "").trim();
+    payload.showViews = body.showViews !== false && body.showViews !== 0 && body.showViews !== "0" && body.showViews !== "false";
+  }
   if (body.action === "covers") payload.covers = body.covers || {};
 
   const data = await fetchJson(APPS_SCRIPT_URL, {
@@ -344,6 +362,26 @@ module.exports = async function handler(req, res) {
     }
 
     const action = String(body.action || "");
+    if (action === "view") {
+      const day = String(body.day || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        send(res, 400, { ok: false, code: "bad_request", error: "Ngày không hợp lệ." });
+        return;
+      }
+      const data = await fetchJson(APPS_SCRIPT_URL, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "view", key: SHEET_ADMIN_KEY, day })
+      });
+      if (!data.ok) {
+        const e = new Error("upstream");
+        e.code = "upstream_error";
+        throw e;
+      }
+      send(res, 200, { ok: true, views: cleanViews(data.views) });
+      return;
+    }
     if (action === "auth") {
       if (passOk(body.password)) {
         send(res, 200, { ok: true });
