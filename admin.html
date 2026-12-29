@@ -160,6 +160,10 @@
   .day-cards { display: flex; flex-direction: column; gap: 12px; }
   .day-cards[hidden] { display: none; }
   .day-cards-head h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .site-toggle { display: flex; align-items: center; gap: 10px; }
+  .site-toggle input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .site-toggle label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--txt); font-size: 13px; font-weight: 650; }
+
   .day-cards-head .sub { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; }
   .day-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .day-card {
@@ -604,10 +608,17 @@
         <label for="site-tz" data-i18n="site.label">Múi giờ hệ thống</label>
         <select id="site-tz"></select>
       </div>
+      <div class="field site-toggle">
+        <label for="site-show-views">
+          <input type="checkbox" id="site-show-views">
+          <span data-i18n="site.showViews">Hiện con mắt lượt xem</span>
+        </label>
+      </div>
       <div class="field">
         <button class="btn" type="submit" id="btn-site-save" data-i18n="site.save">Lưu múi giờ hệ thống</button>
       </div>
     </div>
+    <p class="sub" data-i18n="site.showViewsHint">Tắt để ẩn con mắt đếm lượt xem trên các thẻ drop day ngoài trang chủ.</p>
     <p class="sub" id="site-state"></p>
     <p class="err" id="site-err" role="status" aria-live="polite"></p>
   </form>
@@ -899,7 +910,9 @@
       "site.unset": "Chưa đặt — người xem chỉ thấy theo giờ máy họ",
       "site.current": "Hệ thống đang đặt: {zone}",
       "site.saving": "Đang lưu…",
-      "site.err": "Không lưu được múi giờ hệ thống."
+      "site.err": "Không lưu được múi giờ hệ thống.",
+      "site.showViews": "Hiện con mắt lượt xem",
+      "site.showViewsHint": "Tắt để ẩn con mắt đếm lượt xem trên các thẻ drop day ngoài trang chủ."
     },
     en: {
       "app.title": "Countdown Timer",
@@ -1021,7 +1034,9 @@
       "site.unset": "Not set — viewers only see their own device time",
       "site.current": "Currently set: {zone}",
       "site.saving": "Saving…",
-      "site.err": "Could not save the system time zone."
+      "site.err": "Could not save the system time zone.",
+      "site.showViews": "Show view counter eye",
+      "site.showViewsHint": "Turn off to hide the eye view counter on the drop day cards on the public page."
     }
   };
 
@@ -1081,6 +1096,8 @@
   var lblEndEl = $("#lbl-end");
   var siteFormEl = $("#site-form");
   var siteTzEl = $("#site-tz");
+  var siteShowViewsEl = $("#site-show-views");
+  var showViews = true;
   var siteSaveBtn = $("#btn-site-save");
   var siteStateEl = $("#site-state");
   var siteErrEl = $("#site-err");
@@ -1236,6 +1253,7 @@
     if (siteTzEl && document.activeElement !== siteTzEl) {
       siteTzEl.value = siteTz && isValidTz(siteTz) ? siteTz : "";
     }
+    if (siteShowViewsEl) siteShowViewsEl.checked = showViews;
   }
 
   function applyServerSettings(settings) {
@@ -1249,6 +1267,10 @@
     if (settings && Object.prototype.hasOwnProperty.call(settings, "covers") && settings.covers !== null && settings.covers !== undefined) {
       dayCovers = normalizeCovers(settings.covers);
       saveLocalCovers();
+    }
+    if (settings && Object.prototype.hasOwnProperty.call(settings, "showViews")) {
+      showViews = settings.showViews !== false;
+      updateSiteUi();
     }
   }
 
@@ -1683,7 +1705,8 @@
     var hasCovers = !!(obj && Object.prototype.hasOwnProperty.call(obj, "covers") && obj.covers && typeof obj.covers === "object");
     return {
       timezone: tz && isValidTz(tz) ? tz : "",
-      covers: hasCovers ? normalizeCovers(obj.covers) : null
+      covers: hasCovers ? normalizeCovers(obj.covers) : null,
+      showViews: !(obj && (obj.showViews === false || obj.showViews === 0 || obj.showViews === "0" || obj.showViews === "false"))
     };
   }
 
@@ -2865,7 +2888,7 @@
       siteSaving = true;
       siteSaveBtn.disabled = true;
       siteSaveBtn.textContent = t("site.saving");
-      apiPost({ action: "settings", timezone: tz }).then(function (res) {
+      apiPost({ action: "settings", timezone: tz, showViews: siteShowViewsEl ? siteShowViewsEl.checked : true }).then(function (res) {
         siteSaving = false;
         siteSaveBtn.disabled = false;
         siteSaveBtn.textContent = t("site.save");

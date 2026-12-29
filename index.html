@@ -209,6 +209,23 @@
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
     box-shadow: 0 6px 18px -8px rgba(255, 59, 78, 0.75);
   }
+  .day-card-views {
+    position: absolute; top: 10px; left: 10px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px 4px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; color: #eef1ff;
+    background: rgba(10, 10, 16, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(6px);
+    font-variant-numeric: tabular-nums;
+  }
+  .day-card-views svg { width: 15px; height: 15px; display: block; color: #ffd0d5; }
+  .day-card-views.pop { animation: eyePop 0.45s ease; }
+  @keyframes eyePop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
   .day-card-info {
     position: absolute; left: 12px; right: 12px; bottom: 11px;
     display: flex; flex-direction: column; gap: 2px;
@@ -509,7 +526,7 @@
     <div class="tz-head">
       <div class="day-head-title">
         <h2 id="day-title">—</h2>
-        <p class="sub" id="day-count"></p>
+        <p class="sub"><span id="day-count"></span> · <span id="day-views"></span></p>
       </div>
       <button class="btn ghost small" type="button" data-day-close data-i18n="day.close">Đóng</button>
     </div>
@@ -547,6 +564,8 @@
       "days.sub": "Bấm vào ảnh một ngày để xem những bộ quần áo đã thêm vào ngày đó.",
       "days.count": "{n} cái áo",
       "days.at": "Thêm lúc {time}",
+      "days.views": "{n} lượt xem",
+      "days.viewsTitle": "Số người đã bấm vào xem ngày này",
       "day.close": "Đóng",
       "day.count": "{n} cái áo trong ngày này",
       "day.prev": "Ngày trước",
@@ -597,6 +616,8 @@
       "days.sub": "Click a day's picture to see the clothes added on that day.",
       "days.count": "{n} items",
       "days.at": "Added {time}",
+      "days.views": "{n} views",
+      "days.viewsTitle": "How many people have opened this day",
       "day.close": "Close",
       "day.count": "{n} item(s) on this day",
       "day.prev": "Previous day",
@@ -692,6 +713,7 @@
   var dayOpenKey = "";
   var dayMap = {};
   var dayKeys = [];
+  var dayViewsEl = $("#day-views");
   var emptyEl = $("#empty");
   var loadingEl = $("#loading");
   var loadingTextEl = $("#loading-text");
@@ -713,8 +735,12 @@
   var tzLastRefresh = 0;
   var timers = [];
   var COVERS_KEY = "dem-nguoc:covers";
+  var VIEWS_KEY = "dem-nguoc:views";
+  var VIEWED_KEY = "dem-nguoc:viewed";
   var MAX_COVER_DATA_LEN = 48000;
   var dayCovers = {};
+  var dayViews = loadLocalViews();
+  var showViews = true;
   var archiveToggleEl = $("#btn-archive-toggle");
   var archiveMode = false;
   var busy = false;
@@ -1431,6 +1457,111 @@
     try { window.localStorage.setItem(COVERS_KEY, JSON.stringify(dayCovers)); } catch (e) { /* ignore */ }
   }
 
+  function normalizeViews(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    var keys = Object.keys(raw).slice(0, 400);
+    for (var i = 0; i < keys.length; i++) {
+      var k = String(keys[i] || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+      var n = Number(raw[keys[i]]);
+      if (!isFinite(n) || n < 0) continue;
+      out[k] = Math.min(Math.floor(n), 999999999);
+    }
+    return out;
+  }
+
+  function loadLocalViews() {
+    try {
+      var raw = window.localStorage.getItem(VIEWS_KEY);
+      return normalizeViews(raw ? JSON.parse(raw) : {});
+    } catch (e) { return {}; }
+  }
+
+  function saveLocalViews() {
+    try { window.localStorage.setItem(VIEWS_KEY, JSON.stringify(dayViews)); } catch (e) { /* ignore */ }
+  }
+
+  function loadViewedDays() {
+    try {
+      var raw = window.localStorage.getItem(VIEWED_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveViewedDays(obj) {
+    try { window.localStorage.setItem(VIEWED_KEY, JSON.stringify(obj)); } catch (e) { /* ignore */ }
+  }
+
+  function mergeViews(serverViews, localViews) {
+    var out = {};
+    var k;
+    for (k in serverViews) { if (Object.prototype.hasOwnProperty.call(serverViews, k)) out[k] = serverViews[k]; }
+    for (k in localViews) {
+      if (!Object.prototype.hasOwnProperty.call(localViews, k)) continue;
+      if (!out[k] || localViews[k] > out[k]) out[k] = localViews[k];
+    }
+    return out;
+  }
+
+  var EYE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+  function refreshViewBadges(popKey) {
+    if (dayCardsGridEl) {
+      var cards = dayCardsGridEl.querySelectorAll(".day-card");
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var key = card.dataset.day || "";
+        var badge = card.querySelector(".day-card-views");
+        if (!badge) continue;
+        var num = badge.querySelector("b");
+        if (num) num.textContent = String(dayViews[key] || 0);
+        badge.title = t("days.viewsTitle");
+        badge.setAttribute("aria-label", t("days.views", { n: dayViews[key] || 0 }));
+        if (popKey && key === popKey) {
+          badge.classList.remove("pop");
+          void badge.offsetWidth;
+          badge.classList.add("pop");
+        }
+      }
+    }
+    if (dayViewsEl) {
+      dayViewsEl.hidden = !showViews;
+      if (dayOpenKey) dayViewsEl.textContent = t("days.views", { n: dayViews[dayOpenKey] || 0 });
+    }
+  }
+
+  function sendDayView(key) {
+    var url = API_URL + (DIRECT ? "?action=view" : "?action=view");
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "view", day: key })
+    })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data || data.ok !== true) return;
+        var server = normalizeViews(data.views);
+        dayViews = mergeViews(server, dayViews);
+        saveLocalViews();
+        refreshViewBadges();
+      })
+      .catch(function () { /* local count stays */ });
+  }
+
+  function recordDayView(key) {
+    if (!key || !showViews) return;
+    var seen = loadViewedDays();
+    if (seen[key]) return;
+    seen[key] = 1;
+    saveViewedDays(seen);
+    dayViews[key] = Math.min((dayViews[key] || 0) + 1, 999999999);
+    saveLocalViews();
+    refreshViewBadges(key);
+    sendDayView(key);
+  }
+
   function rebuildDayMap(visible) {
     dayMap = {};
     dayKeys = [];
@@ -1497,6 +1628,15 @@
       cnt.textContent = t("days.count", { n: items.length });
       card.appendChild(cnt);
 
+      if (showViews) {
+        var views = document.createElement("span");
+        views.className = "day-card-views";
+        views.title = t("days.viewsTitle");
+        views.setAttribute("aria-label", t("days.views", { n: dayViews[key] || 0 }));
+        views.innerHTML = EYE_SVG + "<b>" + String(dayViews[key] || 0) + "</b>";
+        card.appendChild(views);
+      }
+
       var info = document.createElement("span");
       info.className = "day-card-info";
       var dateEl = document.createElement("span");
@@ -1552,6 +1692,10 @@
     if (!grp) return;
     dayTitleEl.textContent = fmtDayShort(dayOpenKey);
     dayCountEl.textContent = t("day.count", { n: grp.items.length });
+    if (dayViewsEl) {
+      dayViewsEl.hidden = !showViews;
+      dayViewsEl.textContent = t("days.views", { n: dayViews[dayOpenKey] || 0 });
+    }
 
     refs.clear();
     dayItemsEl.textContent = "";
@@ -1574,6 +1718,7 @@
     if (!key || !dayMap[key]) return;
     dayOpenKey = key;
     renderDayModal();
+    recordDayView(key);
     dayModalEl.hidden = false;
     document.body.classList.add("day-open");
     var closeBtn = dayModalEl.querySelector("[data-day-close].btn");
@@ -1703,8 +1848,8 @@
     }
   }
 
-  function dataSig(items, siteTz, covers) {
-    var parts = [siteTz || "", String(items.length)];
+  function dataSig(items, siteTz, covers, views, viewsOn) {
+    var parts = [siteTz || "", viewsOn ? "1" : "0", String(items.length)];
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       parts.push(it.id, it.name, it.start, it.end, it.created, it.assetId, it.link, it.image, it.price, it.priceNote, it.archived, it.noTime);
@@ -1715,6 +1860,8 @@
       var v = String(covers[keys[j]] || "");
       parts.push(keys[j], String(v.length), v.slice(0, 24), v.slice(-24));
     }
+    var vkeys = Object.keys(views || {}).sort();
+    for (var k = 0; k < vkeys.length; k++) parts.push("v", vkeys[k], String(views[vkeys[k]]));
     return parts.join("|");
   }
 
@@ -1747,7 +1894,12 @@
         if (nextSiteTz && !isValidTz(nextSiteTz)) nextSiteTz = "";
         var hasCovers = !!(rawSettings && Object.prototype.hasOwnProperty.call(rawSettings, "covers") && rawSettings.covers && typeof rawSettings.covers === "object");
         var nextCovers = hasCovers ? normalizeCovers(rawSettings.covers) : loadLocalCovers();
-        var sig = dataSig(next, nextSiteTz, nextCovers);
+        var serverViews = normalizeViews(rawSettings && rawSettings.views);
+        var nextShowViews = !rawSettings || rawSettings.showViews !== false;
+        dayViews = mergeViews(serverViews, dayViews);
+        saveLocalViews();
+        showViews = nextShowViews;
+        var sig = dataSig(next, nextSiteTz, nextCovers, dayViews, showViews);
         if (sig !== lastSig || !wasLoaded) {
           lastSig = sig;
           timers = next;

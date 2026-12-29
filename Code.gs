@@ -55,10 +55,10 @@ function doPost(e) {
     if (action === "list") {
       return json_({ ok: true, items: readItems_(getSheet_()), settings: readSettings_() });
     }
-    if (action !== "add" && action !== "update" && action !== "delete" && action !== "settings" && action !== "archive" && action !== "covers") {
+    if (action !== "add" && action !== "update" && action !== "delete" && action !== "settings" && action !== "archive" && action !== "covers" && action !== "view") {
       return json_({ ok: false, error: "Hành động không hợp lệ." });
     }
-    if (ADMIN_KEY && String(body.key || "") !== ADMIN_KEY) {
+    if (action !== "view" && ADMIN_KEY && String(body.key || "") !== ADMIN_KEY) {
       return json_({ ok: false, error: "Sai mật khẩu quản trị." });
     }
 
@@ -69,10 +69,24 @@ function doPost(e) {
     try {
       var sh = getSheet_();
 
+      if (action === "view") {
+        var viewDay = String(body.day == null ? "" : body.day).trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(viewDay)) {
+          return json_({ ok: false, error: "Ngày không hợp lệ." });
+        }
+        var viewsNow = readViews_();
+        var nextCount = Math.min((viewsNow[viewDay] || 0) + 1, 999999999);
+        writeSetting_("views:" + viewDay, nextCount);
+        viewsNow[viewDay] = nextCount;
+        return json_({ ok: true, views: viewsNow });
+      }
+
       if (action === "settings") {
         var tz = sanitizeTz_(body.timezone);
         if (tz === null) return json_({ ok: false, error: "Múi giờ không hợp lệ." });
         writeSetting_("timezone", tz);
+        var showViews = body.showViews !== false && body.showViews !== 0 && body.showViews !== "0" && body.showViews !== "false";
+        writeSetting_("showViews", showViews ? "1" : "0");
         return json_({ ok: true, items: readItems_(sh), settings: readSettings_() });
       }
 
@@ -438,8 +452,26 @@ function getSettingsSheet_() {
   return sh;
 }
 
+function readViews_() {
+  var out = {};
+  var sh = getSettingsSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return out;
+  var values = sh.getRange(2, 1, last - 1, 2).getValues();
+  for (var i = 0; i < values.length; i++) {
+    var key = String(values[i][0] == null ? "" : values[i][0]).trim();
+    if (key.indexOf("views:") !== 0) continue;
+    var day = key.slice(6);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    var n = Number(values[i][1]);
+    if (!isFinite(n) || n < 0) continue;
+    out[day] = Math.floor(n);
+  }
+  return out;
+}
+
 function readSettings_() {
-  var out = { timezone: "", covers: {} };
+  var out = { timezone: "", covers: {}, views: readViews_(), showViews: true };
   var sh = getSettingsSheet_();
   var last = sh.getLastRow();
   if (last < 2) return out;
@@ -450,6 +482,10 @@ function readSettings_() {
     if (key === "timezone" && out.timezone === "") {
       var tz = sanitizeTz_(values[i][1]);
       if (tz) out.timezone = tz;
+    }
+    if (key === "showViews") {
+      var sv = String(values[i][1] == null ? "" : values[i][1]).trim().toLowerCase();
+      out.showViews = !(sv === "0" || sv === "false" || sv === "off" || sv === "no");
     }
     if (key === "covers") {
       var rawJson = String(values[i][1] == null ? "" : values[i][1]).trim();
