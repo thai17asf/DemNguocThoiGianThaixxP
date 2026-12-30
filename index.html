@@ -235,6 +235,21 @@
   .day-card.has-collage .day-card-shade {
     background: linear-gradient(180deg, rgba(8, 8, 12, 0) 0%, rgba(8, 8, 12, 0) 83%, rgba(8, 8, 12, 0.9) 91%, rgba(8, 8, 12, 0.98) 100%);
   }
+  .day-card-end {
+    position: absolute; inset: 42px 12px 64px; z-index: 1;
+    display: none; align-items: center; justify-content: center;
+    border-radius: 12px; overflow: hidden;
+    font-size: clamp(34px, 9vw, 54px); font-weight: 900; letter-spacing: 0.1em; line-height: 1; text-indent: 0.1em;
+    color: #fff;
+    -webkit-text-stroke: 1.5px rgba(14, 14, 24, 0.82);
+    paint-order: stroke fill;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(10, 10, 18, 0.75);
+    background: linear-gradient(180deg, rgba(200, 202, 214, 0.46) 0%, rgba(158, 160, 176, 0.54) 100%);
+    pointer-events: none;
+  }
+  .day-card.all-ended .day-card-end { display: flex; }
+  .day-card.all-ended .day-collage,
+  .day-card.all-ended > img { filter: grayscale(1) opacity(0.83); }
   .day-card-count {
     position: absolute; top: 10px; right: 10px;
     display: inline-flex; align-items: center; gap: 4px;
@@ -283,6 +298,7 @@
     .day-card { border-radius: 16px; }
     .day-collage { --gap: 5px; inset: 40px 10px 60px; }
     .day-collage-cell { border-radius: 11px; padding: 3px; }
+    .day-card-end { inset: 40px 10px 60px; border-radius: 11px; font-size: clamp(32px, 12vw, 50px); }
     .day-card-date { font-size: 14px; }
   }
 
@@ -1625,8 +1641,9 @@
     var pics = [];
     if (items) {
       for (var i = 0; i < items.length; i++) {
-        var src = items[i] && items[i].image;
-        if (src) pics.push({ image: src, name: items[i].name || "" });
+        var it = items[i];
+        var src = it && it.image;
+        if (src) pics.push({ image: src, name: it.name || "" });
       }
     }
     if (!pics.length) return null;
@@ -1733,6 +1750,25 @@
       info.appendChild(dateEl);
       info.appendChild(timeEl);
       card.appendChild(info);
+
+      var allTimed = items.length > 0;
+      var maxEnd = 0;
+      for (var ti = 0; ti < items.length; ti++) {
+        var tItem = items[ti];
+        if (tItem.noTime || !(tItem.end > 0)) { allTimed = false; break; }
+        if (tItem.end > maxEnd) maxEnd = tItem.end;
+      }
+
+      var endMark = document.createElement("span");
+      endMark.className = "day-card-end";
+      endMark.textContent = "END";
+      endMark.setAttribute("aria-hidden", "true");
+      card.appendChild(endMark);
+      if (allTimed && maxEnd > 0) {
+        card.dataset.maxEnd = String(maxEnd);
+        if (maxEnd <= Date.now()) card.classList.add("all-ended");
+      }
+
       frag.appendChild(card);
     }
     dayCardsGridEl.appendChild(frag);
@@ -1864,6 +1900,13 @@
       clockTzEl.textContent = badgeText;
     }
     if (tzModalEl && !tzModalEl.hidden && now - tzLastRefresh >= 15000) refreshTzRowTimes();
+
+    if (dayCardsGridEl) {
+      var pendingCards = dayCardsGridEl.querySelectorAll(".day-card[data-max-end]:not(.all-ended)");
+      for (var pc = 0; pc < pendingCards.length; pc++) {
+        if (Number(pendingCards[pc].dataset.maxEnd) <= now) pendingCards[pc].classList.add("all-ended");
+      }
+    }
 
     var nextName = "";
     var nextLeft = Infinity;
