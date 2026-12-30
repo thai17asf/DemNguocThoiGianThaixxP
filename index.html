@@ -186,35 +186,40 @@
   .day-card {
     position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0;
     border-radius: 18px; overflow: hidden; cursor: pointer; text-align: left;
-    border: 1px solid var(--line); background: #12121a; color: var(--txt); font: inherit;
+    border: 1.5px solid rgba(255, 93, 115, 0.6); background: #171722; color: var(--txt); font: inherit;
+    box-shadow: 0 0 0 1px rgba(255, 93, 115, 0.14), 0 22px 50px -30px #000;
     transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
   }
   .day-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 18px 40px -24px #000; }
   .day-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .day-card img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; display: block; }
   .day-collage {
-    position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px);
-    display: grid; gap: 6px; align-content: center;
-    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-    grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr));
+    --gap: 6px;
+    position: absolute; inset: 42px 12px 64px;
+    display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+    gap: var(--gap);
   }
   .day-card .day-collage img {
     position: static; inset: auto; width: 100%; height: 100%;
     object-fit: contain; display: block; min-width: 0; min-height: 0;
-    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.28));
   }
   .day-collage-cell {
     position: relative; display: flex; align-items: center; justify-content: center;
-    min-width: 0; min-height: 0; padding: 4px; overflow: hidden; border-radius: 10px;
-    background: radial-gradient(circle at 50% 42%, rgba(36, 36, 52, 0.9), rgba(14, 14, 20, 0.9));
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    flex: 0 0 auto; min-width: 0; min-height: 0; padding: 4px; overflow: hidden; border-radius: 12px;
+    width: calc((100% - (var(--cols, 3) - 1) * var(--gap)) / var(--cols, 3));
+    height: calc((100% - (var(--rows, 2) - 1) * var(--gap)) / var(--rows, 2));
+    background: linear-gradient(160deg, #f7f7fb 0%, #dfe0ec 55%, #c7c9dc 100%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 0 0 1px rgba(18, 18, 30, 0.16), 0 6px 14px -8px rgba(0, 0, 0, 0.85);
   }
-  .day-collage.single .day-collage-cell { background: transparent; border-color: transparent; }
+  .day-collage.single .day-collage-cell { background: transparent; border-color: transparent; box-shadow: none; }
   .day-collage-cell.broken img { visibility: hidden; }
   .day-collage-num {
-    position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%;
+    position: absolute; top: 4px; left: 4px; width: 19px; height: 19px; border-radius: 50%;
     display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 800;
-    line-height: 1; color: #1a1a1f; background: #ffd84d; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    line-height: 1; color: #fff; background: #e0263d; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.7);
   }
   .day-collage.single .day-collage-num { display: none; }
   .day-card.noimg { background: radial-gradient(circle at 50% 38%, #241a25 0%, #0d0d13 76%); }
@@ -225,9 +230,10 @@
   .day-card-shade {
     position: absolute; inset: 0;
     background: linear-gradient(180deg, rgba(8, 8, 12, 0.05) 0%, rgba(8, 8, 12, 0.35) 46%, rgba(8, 8, 12, 0.94) 100%);
+    pointer-events: none;
   }
   .day-card.has-collage .day-card-shade {
-    background: linear-gradient(180deg, rgba(8, 8, 12, 0) 0%, rgba(8, 8, 12, 0.06) 58%, rgba(8, 8, 12, 0.86) 100%);
+    background: linear-gradient(180deg, rgba(8, 8, 12, 0) 0%, rgba(8, 8, 12, 0) 83%, rgba(8, 8, 12, 0.9) 91%, rgba(8, 8, 12, 0.98) 100%);
   }
   .day-card-count {
     position: absolute; top: 10px; right: 10px;
@@ -273,9 +279,11 @@
   .day-foot { display: flex; justify-content: space-between; gap: 8px; }
 
   @media (max-width: 560px) {
-    .day-cards-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
-    .day-card { border-radius: 15px; }
-    .day-card-date { font-size: 13.5px; }
+    .day-cards-grid { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 14px; }
+    .day-card { border-radius: 16px; }
+    .day-collage { --gap: 5px; inset: 40px 10px 60px; }
+    .day-collage-cell { border-radius: 11px; padding: 3px; }
+    .day-card-date { font-size: 14px; }
   }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
@@ -296,13 +304,14 @@
   .card-top { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 2px; }
 
   .shot {
-    flex: 0 0 56px; width: 56px; height: 56px;
-    display: block; border-radius: 12px; overflow: hidden; text-decoration: none;
-    background: radial-gradient(circle at 50% 42%, #1e1e28 0%, #0c0c11 74%);
-    border: 1px solid var(--line);
+    flex: 0 0 66px; width: 66px; height: 66px;
+    display: block; border-radius: 13px; overflow: hidden; text-decoration: none;
+    background: linear-gradient(160deg, #f7f7fb 0%, #dfe0ec 55%, #c7c9dc 100%);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 0 0 1px rgba(18, 18, 30, 0.14), 0 6px 14px -8px rgba(0, 0, 0, 0.8);
   }
   .shot.noimg { display: none; }
-  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s; }
+  .shot img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 2px; transition: transform 0.35s; }
   .card.has-item:hover .shot img { transform: scale(1.06); }
 
   .price {
