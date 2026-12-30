@@ -192,6 +192,31 @@
   .day-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 18px 40px -24px #000; }
   .day-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .day-card img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; display: block; }
+  .day-collage {
+    position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px);
+    display: grid; gap: 6px; align-content: center;
+    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr));
+  }
+  .day-card .day-collage img {
+    position: static; inset: auto; width: 100%; height: 100%;
+    object-fit: contain; display: block; min-width: 0; min-height: 0;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  }
+  .day-collage-cell {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-width: 0; min-height: 0; padding: 4px; overflow: hidden; border-radius: 10px;
+    background: radial-gradient(circle at 50% 42%, rgba(36, 36, 52, 0.9), rgba(14, 14, 20, 0.9));
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .day-collage.single .day-collage-cell { background: transparent; border-color: transparent; }
+  .day-collage-cell.broken img { visibility: hidden; }
+  .day-collage-num {
+    position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%;
+    display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 800;
+    line-height: 1; color: #1a1a1f; background: #ffd84d; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+  .day-collage.single .day-collage-num { display: none; }
   .day-card.noimg { background: radial-gradient(circle at 50% 38%, #241a25 0%, #0d0d13 76%); }
   .day-card.noimg::before {
     content: attr(data-initial); position: absolute; inset: 0; display: grid; place-items: center;
@@ -200,6 +225,9 @@
   .day-card-shade {
     position: absolute; inset: 0;
     background: linear-gradient(180deg, rgba(8, 8, 12, 0.05) 0%, rgba(8, 8, 12, 0.35) 46%, rgba(8, 8, 12, 0.94) 100%);
+  }
+  .day-card.has-collage .day-card-shade {
+    background: linear-gradient(180deg, rgba(8, 8, 12, 0) 0%, rgba(8, 8, 12, 0.06) 58%, rgba(8, 8, 12, 0.86) 100%);
   }
   .day-card-count {
     position: absolute; top: 10px; right: 10px;
@@ -236,7 +264,7 @@
 
   body.day-open { overflow: hidden; }
   .day-modal { z-index: 110; }
-  .day-dialog { width: min(1120px, 100%); max-height: min(90vh, 900px); }
+  .tz-dialog.day-dialog { width: min(1240px, 100%); max-height: min(92vh, 920px); }
   .day-head-title { min-width: 0; }
   .day-head-title h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
   .day-head-title .sub { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
@@ -1579,6 +1607,55 @@
     dayKeys.sort().reverse();
   }
 
+  function collageCols(n) {
+    if (n <= 1) return 1;
+    return Math.min(5, Math.ceil(Math.sqrt(n)));
+  }
+
+  function buildDayCollage(items, extraClass) {
+    var pics = [];
+    if (items) {
+      for (var i = 0; i < items.length; i++) {
+        var src = items[i] && items[i].image;
+        if (src) pics.push({ image: src, name: items[i].name || "" });
+      }
+    }
+    if (!pics.length) return null;
+
+    var cols = collageCols(pics.length);
+    var rows = Math.ceil(pics.length / cols);
+    var box = document.createElement("span");
+    box.className = "day-collage" + (pics.length === 1 ? " single" : "") + (extraClass ? " " + extraClass : "");
+    box.style.setProperty("--cols", String(cols));
+    box.style.setProperty("--rows", String(rows));
+
+    for (var j = 0; j < pics.length; j++) {
+      (function (pic, index) {
+        var cell = document.createElement("span");
+        cell.className = "day-collage-cell";
+
+        var img = document.createElement("img");
+        img.src = pic.image;
+        img.alt = pic.name;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.addEventListener("error", function (ev) {
+          var el = ev.currentTarget;
+          if (el && el.parentNode) el.parentNode.classList.add("broken");
+        });
+        cell.appendChild(img);
+
+        var num = document.createElement("i");
+        num.className = "day-collage-num";
+        num.textContent = String(index + 1);
+        num.setAttribute("aria-hidden", "true");
+        cell.appendChild(num);
+        box.appendChild(cell);
+      })(pics[j], j);
+    }
+    return box;
+  }
+
   function renderDayCards() {
     if (!dayCardsEl || !dayCardsGridEl) return;
     dayCardsGridEl.textContent = "";
@@ -1590,11 +1667,7 @@
       var grp = dayMap[key];
       var items = grp.items;
       var coverUrl = dayCovers[key] || "";
-      if (!coverUrl) {
-        for (var j = 0; j < items.length; j++) {
-          if (items[j].image) { coverUrl = items[j].image; break; }
-        }
-      }
+      var collage = buildDayCollage(items);
       var card = document.createElement("button");
       card.type = "button";
       card.className = "day-card";
@@ -1602,7 +1675,10 @@
       card.dataset.initial = (items[0].name || "?").trim().charAt(0).toUpperCase() || "?";
       card.setAttribute("aria-label", fmtDayShort(key) + " · " + t("day.count", { n: items.length }));
 
-      if (coverUrl) {
+      if (collage) {
+        card.classList.add("has-collage");
+        card.appendChild(collage);
+      } else if (coverUrl) {
         var img = document.createElement("img");
         img.src = coverUrl;
         img.alt = fmtDayShort(key);

@@ -175,6 +175,31 @@
   .day-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 18px 40px -24px #000; }
   .day-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .day-card img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; display: block; }
+  .day-collage {
+    position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px);
+    display: grid; gap: 6px; align-content: center;
+    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr));
+  }
+  .day-card .day-collage img {
+    position: static; inset: auto; width: 100%; height: 100%;
+    object-fit: contain; display: block; min-width: 0; min-height: 0;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  }
+  .day-collage-cell {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-width: 0; min-height: 0; padding: 4px; overflow: hidden; border-radius: 10px;
+    background: radial-gradient(circle at 50% 42%, rgba(36, 36, 52, 0.9), rgba(14, 14, 20, 0.9));
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .day-collage.single .day-collage-cell { background: transparent; border-color: transparent; }
+  .day-collage-cell.broken img { visibility: hidden; }
+  .day-collage-num {
+    position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%;
+    display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 800;
+    line-height: 1; color: #1a1a1f; background: #ffd84d; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+  .day-collage.single .day-collage-num { display: none; }
   .day-card.noimg { background: radial-gradient(circle at 50% 38%, #241a25 0%, #0d0d13 76%); }
   .day-card.noimg::before {
     content: attr(data-initial); position: absolute; inset: 0; display: grid; place-items: center;
@@ -183,6 +208,9 @@
   .day-card-shade {
     position: absolute; inset: 0;
     background: linear-gradient(180deg, rgba(8, 8, 12, 0.05) 0%, rgba(8, 8, 12, 0.35) 46%, rgba(8, 8, 12, 0.94) 100%);
+  }
+  .day-card.has-collage .day-card-shade {
+    background: linear-gradient(180deg, rgba(8, 8, 12, 0) 0%, rgba(8, 8, 12, 0.06) 58%, rgba(8, 8, 12, 0.86) 100%);
   }
   .day-card-count {
     position: absolute; top: 10px; right: 10px;
@@ -202,7 +230,7 @@
 
   body.day-open { overflow: hidden; }
   .day-modal { z-index: 110; }
-  .day-dialog { width: min(1120px, 100%); max-height: min(90vh, 900px); }
+  .tz-dialog.day-dialog { width: min(1240px, 100%); max-height: min(92vh, 920px); }
   .day-head-title { min-width: 0; }
   .day-head-title h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
   .day-head-title .sub { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
@@ -231,6 +259,11 @@
     border-radius: 9px; padding: 8px 10px; min-height: 36px; color: var(--txt); font-size: 12.5px;
   }
   .cover-msg { margin: 0; min-height: 16px; font-size: 12px; color: var(--accent-2); }
+  .cover-preview { display: flex; justify-content: center; }
+  .day-collage.cover-collage {
+    position: relative; inset: auto; width: min(100%, 380px); height: auto; aspect-ratio: 1 / 1;
+    padding: 8px; border-radius: 14px; background: #12121a; border: 1px solid var(--line);
+  }
 
   @media (max-width: 560px) {
     .timer-fields { grid-template-columns: 1fr; }
@@ -649,19 +682,14 @@
         <p class="sub" id="day-count"></p>
       </div>
       <div class="day-head-actions">
-        <button class="btn ghost small" type="button" id="day-cover" data-i18n="cover.btn">Đổi hình</button>
+        <button class="btn ghost small" type="button" id="day-cover" data-i18n="cover.btn">Ảnh ghép</button>
         <button class="btn ghost small" type="button" id="day-archive" data-i18n="group.archive">Lưu trữ cả ngày</button>
         <button class="btn ghost small" type="button" data-day-close data-i18n="day.close">Đóng</button>
       </div>
     </div>
     <div class="cover-pick" id="day-cover-pick" hidden>
-      <p class="cover-pick-title" data-i18n="cover.pickHint">Bấm một hình bên dưới để đặt làm ảnh của ngày.</p>
-      <div class="cover-opts" id="cover-opts"></div>
-      <div class="cover-url-row">
-        <label class="btn ghost small file-btn"><span data-i18n="cover.upload">Tải ảnh lên</span><input id="cover-file" type="file" accept="image/*"></label>
-        <input id="cover-url" type="url" autocomplete="off" data-i18n-ph="cover.urlPh" placeholder="Dán link ảnh rbxcdn.com…">
-        <button class="btn ghost small" type="button" id="cover-url-save" data-i18n="cover.useUrl">Dùng link này</button>
-      </div>
+      <p class="cover-pick-title" data-i18n="cover.pickHint">Ảnh ngoài trang chủ tự ghép tất cả quần áo trong ngày — không cần tải ảnh lên.</p>
+      <div class="cover-preview" id="cover-opts"></div>
       <p class="cover-msg" id="cover-msg" role="status" aria-live="polite"></p>
     </div>
     <div class="day-items" id="day-items"></div>
@@ -807,16 +835,18 @@
       "day.count": "{n} cái áo trong ngày này",
       "day.prev": "Ngày trước",
       "day.next": "Ngày sau",
-      "cover.btn": "Đổi hình",
-      "cover.pickHint": "Bấm một hình bên dưới để đặt làm ảnh của ngày.",
-      "cover.auto": "Tự động",
-      "cover.autoSub": "Hình món đầu tiên",
+      "cover.btn": "Ảnh ghép",
+      "cover.pickHint": "Ảnh ngoài trang chủ tự ghép tất cả quần áo trong ngày — không cần tải ảnh lên.",
+      "cover.auto": "Tự động ghép tất cả",
+      "cover.autoSub": "Ghép mọi bộ quần áo trong ngày",
       "cover.urlPh": "Dán link ảnh rbxcdn.com…",
       "cover.useUrl": "Dùng link này",
       "cover.upload": "Tải ảnh lên",
       "cover.processing": "Đang xử lý ảnh…",
       "cover.badFile": "Không đọc được ảnh này. Thử PNG/JPG/WebP khác.",
       "cover.uploadedOpt": "Ảnh đã tải lên",
+      "cover.autoCount": "Ảnh ghép tự động từ {n} bộ quần áo — ngoài trang chủ hiển thị đúng như vậy.",
+      "cover.noItems": "Chưa có ảnh quần áo nào trong ngày để ghép.",
       "cover.bad": "Link ảnh không hợp lệ (chỉ nhận ảnh https://...rbxcdn.com/...).",
       "cover.saved": "Đã lưu hình drop day.",
       "cover.savedLocal": "Đã lưu trên máy này — máy chủ chưa cập nhật nên chưa đồng bộ lên web.",
@@ -931,16 +961,18 @@
       "day.count": "{n} item(s) on this day",
       "day.prev": "Previous day",
       "day.next": "Next day",
-      "cover.btn": "Change image",
-      "cover.pickHint": "Click a picture below to use it as this day's cover.",
-      "cover.auto": "Auto",
-      "cover.autoSub": "First item's image",
+      "cover.btn": "Collage",
+      "cover.pickHint": "The public page automatically combines every outfit of this day into one cover — no upload needed.",
+      "cover.auto": "Auto collage",
+      "cover.autoSub": "Combine every outfit of the day",
       "cover.urlPh": "Paste an rbxcdn.com image link…",
       "cover.useUrl": "Use this link",
       "cover.upload": "Upload image",
       "cover.processing": "Processing image…",
       "cover.badFile": "Couldn't read this image. Try another PNG/JPG/WebP.",
       "cover.uploadedOpt": "Uploaded image",
+      "cover.autoCount": "Auto collage of {n} outfits — the public page shows exactly this.",
+      "cover.noItems": "No outfit images in this day to combine yet.",
       "cover.bad": "Invalid image link (only https://...rbxcdn.com/... is accepted).",
       "cover.saved": "Drop day cover saved.",
       "cover.savedLocal": "Saved on this device only — server not updated yet, so it isn't synced to the site.",
@@ -1065,9 +1097,6 @@
   var dayCoverBtnEl = $("#day-cover");
   var dayCoverPickEl = $("#day-cover-pick");
   var coverOptsEl = $("#cover-opts");
-  var coverUrlEl = $("#cover-url");
-  var coverUrlSaveEl = $("#cover-url-save");
-  var coverFileEl = $("#cover-file");
   var coverMsgEl = $("#cover-msg");
   var dayOpenKey = "";
   var dayMap = {};
@@ -2258,6 +2287,55 @@
     dayKeys.sort().reverse();
   }
 
+  function collageCols(n) {
+    if (n <= 1) return 1;
+    return Math.min(5, Math.ceil(Math.sqrt(n)));
+  }
+
+  function buildDayCollage(items, extraClass) {
+    var pics = [];
+    if (items) {
+      for (var i = 0; i < items.length; i++) {
+        var src = items[i] && items[i].image;
+        if (src) pics.push({ image: src, name: items[i].name || "" });
+      }
+    }
+    if (!pics.length) return null;
+
+    var cols = collageCols(pics.length);
+    var rows = Math.ceil(pics.length / cols);
+    var box = document.createElement("span");
+    box.className = "day-collage" + (pics.length === 1 ? " single" : "") + (extraClass ? " " + extraClass : "");
+    box.style.setProperty("--cols", String(cols));
+    box.style.setProperty("--rows", String(rows));
+
+    for (var j = 0; j < pics.length; j++) {
+      (function (pic, index) {
+        var cell = document.createElement("span");
+        cell.className = "day-collage-cell";
+
+        var img = document.createElement("img");
+        img.src = pic.image;
+        img.alt = pic.name;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.addEventListener("error", function (ev) {
+          var el = ev.currentTarget;
+          if (el && el.parentNode) el.parentNode.classList.add("broken");
+        });
+        cell.appendChild(img);
+
+        var num = document.createElement("i");
+        num.className = "day-collage-num";
+        num.textContent = String(index + 1);
+        num.setAttribute("aria-hidden", "true");
+        cell.appendChild(num);
+        box.appendChild(cell);
+      })(pics[j], j);
+    }
+    return box;
+  }
+
   function renderDayCards() {
     if (!dayCardsEl || !dayCardsGridEl) return;
     dayCardsGridEl.textContent = "";
@@ -2269,11 +2347,7 @@
       var grp = dayMap[key];
       var items = grp.items;
       var coverUrl = dayCovers[key] || "";
-      if (!coverUrl) {
-        for (var j = 0; j < items.length; j++) {
-          if (items[j].image) { coverUrl = items[j].image; break; }
-        }
-      }
+      var collage = buildDayCollage(items);
       var card = document.createElement("button");
       card.type = "button";
       card.className = "day-card";
@@ -2281,7 +2355,10 @@
       card.dataset.initial = (items[0].name || "?").trim().charAt(0).toUpperCase() || "?";
       card.setAttribute("aria-label", fmtWeekday(grp.ts) + " · " + t("day.count", { n: items.length }));
 
-      if (coverUrl) {
+      if (collage) {
+        card.classList.add("has-collage");
+        card.appendChild(collage);
+      } else if (coverUrl) {
         var img = document.createElement("img");
         img.src = coverUrl;
         img.alt = fmtWeekday(grp.ts);
@@ -2323,130 +2400,19 @@
     dayCardsGridEl.appendChild(frag);
   }
 
-  function compressCoverFile(file) {
-    return new Promise(function (resolve, reject) {
-      if (!file || !/^image\//i.test(file.type || "")) { reject(new Error("bad")); return; }
-      var objUrl = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        try { URL.revokeObjectURL(objUrl); } catch (e) { /* ignore */ }
-        var nw = img.naturalWidth || img.width;
-        var nh = img.naturalHeight || img.height;
-        if (!nw || !nh) { reject(new Error("bad")); return; }
-        var sizes = [1920, 1600, 1280, 1024, 900, 768, 640, 512, 420];
-        var quals = [0.92, 0.86, 0.8, 0.72, 0.64, 0.56, 0.48, 0.4];
-        var best = "";
-        for (var si = 0; si < sizes.length && !best; si++) {
-          var maxDim = sizes[si];
-          var scale = Math.min(1, maxDim / Math.max(nw, nh));
-          var w = Math.max(1, Math.round(nw * scale));
-          var h = Math.max(1, Math.round(nh * scale));
-          var canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          var ctx = canvas.getContext("2d");
-          if (!ctx) continue;
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = "high";
-          ctx.drawImage(img, 0, 0, w, h);
-          for (var qi = 0; qi < quals.length; qi++) {
-            var out = "";
-            try { out = canvas.toDataURL("image/webp", quals[qi]); } catch (e) { out = ""; }
-            if (out.indexOf("data:image/webp") !== 0) {
-              try { out = canvas.toDataURL("image/jpeg", quals[qi]); } catch (e2) { out = ""; }
-            }
-            if (out && out.length <= MAX_COVER_DATA_LEN) { best = out; break; }
-          }
-        }
-        if (!best) reject(new Error("too_large"));
-        else resolve(best);
-      };
-      img.onerror = function () {
-        try { URL.revokeObjectURL(objUrl); } catch (e) { /* ignore */ }
-        reject(new Error("bad"));
-      };
-      img.src = objUrl;
-    });
-  }
-
   function renderCoverPicker(grp) {
     if (!dayCoverPickEl || !coverOptsEl) return;
     dayCoverPickEl.hidden = !coverPickOpen;
     if (!coverPickOpen) return;
     coverOptsEl.textContent = "";
 
-    var active = dayCovers[grp.key] || "";
-    var autoBtn = document.createElement("button");
-    autoBtn.type = "button";
-    autoBtn.className = "cover-opt" + (active ? "" : " active");
-    autoBtn.title = t("cover.auto");
-    autoBtn.textContent = t("cover.auto");
-    autoBtn.addEventListener("click", function () { setDayCover(grp.key, ""); });
-    coverOptsEl.appendChild(autoBtn);
-
-    if (active && active.indexOf("data:") === 0) {
-      var upBtn = document.createElement("button");
-      upBtn.type = "button";
-      upBtn.className = "cover-opt active";
-      upBtn.title = t("cover.uploadedOpt");
-      var upImg = document.createElement("img");
-      upImg.src = active;
-      upImg.alt = t("cover.uploadedOpt");
-      upBtn.appendChild(upImg);
-      coverOptsEl.appendChild(upBtn);
+    var collage = buildDayCollage(grp.items, "cover-collage");
+    if (collage) {
+      coverOptsEl.appendChild(collage);
+    } else if (coverMsgEl) {
+      coverMsgEl.textContent = t("cover.noItems");
     }
-
-    var seen = {};
-    for (var i = 0; i < grp.items.length; i++) {
-      var url = grp.items[i].image;
-      if (!url || seen[url]) continue;
-      seen[url] = true;
-      (function (imgUrl, name) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cover-opt" + (active === imgUrl ? " active" : "");
-        btn.title = name;
-        var img = document.createElement("img");
-        img.src = imgUrl;
-        img.alt = name;
-        img.loading = "lazy";
-        btn.appendChild(img);
-        btn.addEventListener("click", function () { setDayCover(grp.key, imgUrl); });
-        coverOptsEl.appendChild(btn);
-      })(url, grp.items[i].name || "");
-    }
-  }
-
-  function setDayCover(key, url) {
-    if (!key) return;
-    var raw = String(url == null ? "" : url).trim();
-    var clean = safeCoverUrl(raw);
-    if (raw && !clean) {
-      if (coverMsgEl) coverMsgEl.textContent = t(raw.indexOf("data:") === 0 ? "cover.badFile" : "cover.bad");
-      return;
-    }
-    var next = {};
-    var keys = Object.keys(dayCovers);
-    for (var i = 0; i < keys.length; i++) next[keys[i]] = dayCovers[keys[i]];
-    if (clean) next[key] = clean;
-    else delete next[key];
-    dayCovers = normalizeCovers(next);
-    saveLocalCovers();
-    if (coverMsgEl) coverMsgEl.textContent = "";
-    render();
-
-    apiPost({ action: "covers", covers: dayCovers }).then(function (res) {
-      applyServerSettings(res.settings);
-      timers = res.items;
-      render();
-      if (coverMsgEl) coverMsgEl.textContent = t("cover.saved");
-    }, function (err) {
-      if (err && (err.code === "bad_password" || err.status === 401)) {
-        lockAgain(t("gate.expired"));
-        return;
-      }
-      if (coverMsgEl) coverMsgEl.textContent = t("cover.savedLocal");
-    });
+    if (coverMsgEl && collage) coverMsgEl.textContent = t("cover.autoCount", { n: collage.querySelectorAll(".day-collage-cell").length });
   }
 
   function renderDayModal() {
@@ -2484,7 +2450,6 @@
     if (!key || !dayMap[key]) return;
     dayOpenKey = key;
     coverPickOpen = false;
-    if (coverUrlEl) coverUrlEl.value = "";
     if (coverMsgEl) coverMsgEl.textContent = "";
     renderDayModal();
     dayModalEl.hidden = false;
@@ -2842,10 +2807,6 @@
         if (pickGrp) renderCoverPicker(pickGrp);
         return;
       }
-      if (ev.target.closest("#cover-url-save")) {
-        if (dayOpenKey) setDayCover(dayOpenKey, coverUrlEl ? coverUrlEl.value : "");
-        return;
-      }
       if (ev.target.closest("#day-archive")) {
         var grp = dayMap[dayOpenKey];
         if (!grp || archiveBusy) return;
@@ -2855,29 +2816,6 @@
       }
     });
   }
-  if (coverUrlEl) {
-    coverUrlEl.addEventListener("keydown", function (ev) {
-      if (ev.key !== "Enter") return;
-      ev.preventDefault();
-      if (dayOpenKey) setDayCover(dayOpenKey, coverUrlEl.value);
-    });
-  }
-  if (coverFileEl) {
-    coverFileEl.addEventListener("change", function () {
-      var file = coverFileEl.files && coverFileEl.files[0];
-      coverFileEl.value = "";
-      if (!file || !dayOpenKey) return;
-      if (coverMsgEl) coverMsgEl.textContent = t("cover.processing");
-      compressCoverFile(file).then(function (dataUrl) {
-        if (!dayOpenKey) return;
-        if (coverMsgEl) coverMsgEl.textContent = "";
-        setDayCover(dayOpenKey, dataUrl);
-      }, function () {
-        if (coverMsgEl) coverMsgEl.textContent = t("cover.badFile");
-      });
-    });
-  }
-
   if (siteFormEl) {
     siteFormEl.addEventListener("submit", function (ev) {
       ev.preventDefault();
